@@ -15,18 +15,18 @@
 # 
 #
 """
-#
-import os
-import cv2
-import pandas as pd
 import numpy as np
-import hashlib
+import pandas as pd
+import os                                                                       #>> lib to interact with the OP-system, creating directories, listing files etc
+import cv2                                                                      #>> lib Reading/writing images, resizing, handling images as NumPy arrays
+import hashlib                                                                  #>> creating unique fingerprints of files
 
 
 def check_resolution(folder_path):
     """
-    Checks if all images in a folder have the same resolution.
-    returns the common resolution
+    Checks if all images in a folder have the same resolution
+    #
+    # returns: common resolution
     """
     files = [f for f in os.listdir(folder_path) if f.endswith(('.png', '.jpg', '.jpeg'))]
     if not files:
@@ -62,7 +62,11 @@ def check_resolution(folder_path):
 def resize_images(input_folder, output_folder, target_resolution):
     """
     Resizes all images in an input folder to the target resolution and saves them
-    to an output folder.
+    to output folder.
+    ATTENTION: Even if the original pics are in JPG format this function stores the processed images 
+    in PNG format which does not lose information! This format is recommended for model training
+    #
+    # returns: nothing
     """
     os.makedirs(output_folder, exist_ok=True)
     files = [f for f in os.listdir(input_folder) if f.endswith(('.png', '.jpg', '.jpeg'))]
@@ -84,11 +88,14 @@ def resize_images(input_folder, output_folder, target_resolution):
         except Exception as e:
             print(f"❌ Error resizing image {filename}: {e}")
     print("✅ Resizing complete.")
+    return()
 
 
 def normalize_images(input_folder, output_folder):
     """
-    Normalizes the pixel values of images in a folder to a range of 0 to 1.
+    Normalizes the pixel values of images in a folder to a range of 0 to 1
+    #
+    # returns: nothing
     """
     os.makedirs(output_folder, exist_ok=True)
     files = [f for f in os.listdir(input_folder) if f.endswith(('.png', '.jpg', '.jpeg'))]
