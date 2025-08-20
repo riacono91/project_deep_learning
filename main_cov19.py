@@ -65,11 +65,12 @@ base_path_augmented= r"./data/processed/augmented"                              
 base_path_separated= r"./data/processed/separated"                              #>> path node to the created separated picture data (5.step)
 
 # select the modules of data preprocessing that shall be executed ---------------------------------------------------------
-reload_data= False                              #>> switches the data reload from kaggle on=True or off=False
+reload_data= True                              #>> switches the data reload from kaggle on=True or off=False
 do_data_precheck= True                         #>> switches the data pre check on=True or off=False
 copy_data1= True                               #>> switches the data copying from raw folders to the processed folders on=True or off
 resize_resolution= True                         #>> switches the picture resolution resize function on=True or off
-normalize_pics= False                            #>> switches the xray normalization function on=True or off
+normalize_pics= True                            #>> switches the xray normalization function on=True or off
+augment_pics= True                             #>> switches the augmentation of the images on=True or off
 
 # in case fresh download of kaggle cov-19 data is neccessary, download the latest data set directly from kaagle
 if reload_data:
@@ -79,8 +80,10 @@ if reload_data:
     if not success1:
         print("❌ Download of new raw data failed. Exiting the program.")
         exit()
+    else:
+        print(" ✅ the Download of new raw data files was successful")
     end_time3 = time.time()
-    print(f"✅ the download of the new raw data took: {(end_time3 - start_time3):.4f} seconds.")
+    print(f"{' '*20} the download of the new raw data took: {(end_time3 - start_time3):.4f} seconds.")
 else:
     print(f"\n ❌ Online download of raw data is switched off, set 'reload_data=True' if needed")
     
@@ -107,7 +110,7 @@ if do_data_precheck:                                                            
         
         data_precheck1(xray_folder_raw, masks_folder_raw, metadata_df )                                             #>> call the precheck function
         end_time5 = time.time()
-        print(f"the pre check for {category} took: {(end_time5 - start_time5):.4f} seconds.")
+        print(f"{' '*20} the pre check for {category} took: {(end_time5 - start_time5):.4f} seconds.")
 else:
     print(f"\n ❌ data precheck is switched off, set 'do_data_precheck=True' if needed") 
 
@@ -133,7 +136,7 @@ if copy_data1:
         # Define and create the paths to the PRE-PROCESSED data ------------------------------------------------------------------------------------
         xray_folder_preprocessed = os.path.join(base_path_preprocessed, category, pic_subf_xrays)
         masks_folder_preprocessed = os.path.join(base_path_preprocessed, category, pic_subf_masks)
-        new_metadata_file= os.path.join(base_path_preprocessed, metadata_files[kk].split('.')[0] + '_preprocessed.xlsx')    #>> path + filename for cleaned Metadata file
+        new_metadata_file= os.path.join(base_path_preprocessed, metadata_files[kk].split('.')[0] + '_preproc.xlsx')    #>> path + filename for cleaned Metadata file
         
         # copy all xray data from the raw folder to the preprocessed folder  WITHOUT any duplicates ------------------------------------------------
         success1, non_duplicate_files= copy_non_duplicates(duplicates, "xrays", xray_folder_raw, xray_folder_preprocessed)
@@ -148,7 +151,7 @@ if copy_data1:
         cleaned_metadata_df.to_excel(new_metadata_file, index=False)                                                        #>> save the cleaned DataFrame to a new Excel file
 
         end_time2 = time.time()
-        print(f"The file copy for all non duplicates for {category} took: {(end_time2 - start_time2):.4f} seconds.")
+        print(f"{' '*20} copying all non duplicates for {category} took: {(end_time2 - start_time2):.4f} seconds.")
 else:
     print(f"\n ❌ duplicates check and data copying is switched off, set 'copy_data1=True' if needed")   
    
@@ -159,60 +162,77 @@ if resize_resolution:
         start_time7 = time.time()
         print(f"\n{'>'*10} starting the resolution check and resizing of masks and xrays for: {category}        Go! and fetch a coffee!")
         xray_folder_preprocessed = os.path.join(base_path_preprocessed, category, pic_subf_xrays)                   #>> construct the paths
-        masks_folder_preprocessed = os.path.join(base_path_preprocessed, category, pic_subf_masks)        
-        resol_xrays= check_resolution(xray_folder_preprocessed)                                                     #>> check the resolution of the xrays
-        resol_masks= check_resolution(masks_folder_preprocessed)                                                    #>> check the resolution of the masks
-
+        masks_folder_preprocessed = os.path.join(base_path_preprocessed, category, pic_subf_masks)
         xray_folder_resized = os.path.join(base_path_resized, category, pic_subf_xrays)                             #>> construct the paths to resized pics
         masks_folder_resized = os.path.join(base_path_resized, category, pic_subf_masks)
+        old_metadata_file= os.path.join(base_path_preprocessed, metadata_files[mm].split('.')[0] + '_preproc.xlsx')    #>> path + filename for cleaned Metadata file
+        new_metadata_file= os.path.join(base_path_resized, metadata_files[mm].split('.')[0] + '_resized.xlsx')      #>> path + filename for cleaned Metadata file
 
-        if resol_xrays == resol_masks:                                                                              #>> if resolution is same
+        shutil.copyfile(old_metadata_file, new_metadata_file)                                                       #>> copy the metadata file as is to the resized folder
+
+        resol_xrays= check_resolution(xray_folder_preprocessed)                                                     #>> check the resolution of the xrays
+        resol_masks= check_resolution(masks_folder_preprocessed)                                                    #>> check the resolution of the masks
+        
+        if resol_xrays == resol_masks:                                                                             #>> if resolution is same just copy all files as they are
+            correct_res.append(True)
             print(f"\n ✅ resolution of masks and xrays of data set: {category} are EQUAL")
             shutil.copytree(xray_folder_preprocessed, xray_folder_resized, dirs_exist_ok=True)
             shutil.copytree(masks_folder_preprocessed, masks_folder_resized, dirs_exist_ok=True)
-            print("✅ Copied files to the 'resized' folder.")
-            correct_res.append(False)
+            print("✅ Copied files WITHOUT resizing to the 'resized' folders")           
         elif resol_xrays is not None and resol_masks is not None:                                                   #>> Downsize the higher resolution to match the lower one
             target_resolution = min(resol_xrays, resol_masks)
             print(f" ❌ The resolution of xrays and masks for {category} differ! X-rays: {resol_xrays} Masks: {resol_masks} ")                          
             print(f"\n--- start resizing xrays and masks of category: '{category}' to a uniform resolution of {target_resolution}")
             resize_images(xray_folder_preprocessed, xray_folder_resized, target_resolution)                         #>> call the downsize function
             resize_images(masks_folder_preprocessed, masks_folder_resized, target_resolution)
+            correct_res.append(True)
         else:                                                                                                       #>> if something went wrong
             print(f"\n ❌ Skipping resizing for {category} due to inconsistent resolutions.")
-                                                                                
+
         end_time7 = time.time()
-        print(f"resizing of all pictures of {category} took: {(end_time7 - start_time7):.4f} seconds.")   
+        print(f"{' '*20} resizing of all pictures of {category} took: {(end_time7 - start_time7):.4f} seconds.")   
 else:
     print(f"\n ❌ Image resolution check and harmonization is switched off, set 'resize_resolution=True' if needed") 
 
 # 5. normalize (scale the pixel values from 0 to 1) for better model training
-"""
-if normalize_pics:                                                                                              #>> if normalization is wanted
+if normalize_pics:                                                                                                  #>> if normalization is wanted
     for mm, category in enumerate(pic_categories):
         start_time8 = time.time()
-        print(f"\n{'>'*10} starting the normalization of the xrays for: {category} Go! and fetch a coffee!")
-        xray_folder_resized = os.path.join(base_path_resized, category, pic_subf_xrays)                         #>> construct the paths
-        masks_folder_resized = os.path.join(base_path_resized, category, pic_subf_masks)        
-        normalize_images(xray_folder_resized, xray_folder_normalized)                                           #>> normalize the xrays
+        print(f"\n{'>'*10} starting the normalization of the xrays for category: '{category}' Go! and fetch a coffee!")
+        xray_folder_resized = os.path.join(base_path_resized, category, pic_subf_xrays)                             #>> construct the paths
+        masks_folder_resized = os.path.join(base_path_resized, category, pic_subf_masks)
+        xray_folder_normalized = os.path.join(base_path_normalized, category, pic_subf_xrays)                       #>> construct the paths to normalized pics
+        masks_folder_normalized = os.path.join(base_path_normalized, category, pic_subf_masks)        
+        old_metadata_file= os.path.join(base_path_resized, metadata_files[mm].split('.')[0] + '_resized.xlsx')      #>> path + filename for cleaned Metadata file
+        new_metadata_file= os.path.join(base_path_normalized, metadata_files[mm].split('.')[0] + '_normalized.xlsx')      #>> path + filename for cleaned Metadata file   
         
-        xray_folder_normalized = os.path.join(base_path_normalized, category, pic_subf_xrays)                   #>> construct the paths to normalized pics
-        masks_folder_normalized = os.path.join(base_path_normalized, category, pic_subf_masks)
+        normalize_images(xray_folder_resized, xray_folder_normalized)                                               #>> normalize the xrays to numpy arrays
+        normalize_images(masks_folder_resized, masks_folder_normalized)                                             #>> normalize the masks to numpy arrays
+       
+        # shutil.copytree(xray_folder_resized, xray_folder_normalized, dirs_exist_ok=True)                            #>> copy the real xrays as well in the new folder
+        # shutil.copytree(masks_folder_resized, masks_folder_normalized, dirs_exist_ok=True)                          #>> copy the real masks files as well in the new folder
+        shutil.copyfile(old_metadata_file, new_metadata_file)                                                       #>> copy the metadata file as is to the resized folder      
+        print(f" ✅ Copied files to the 'normalized' folders. BE AWARE that all normalized pictures are numpy arrays now!")
 
-        shutil.copytree(xray_folder_resized, xray_folder_normalized, dirs_exist_ok=True)
-        shutil.copytree(masks_folder_resized, masks_folder_normalized, dirs_exist_ok=True)
-        print(f" ✅ Copied files to the 'normalized' folders")
         end_time8= time.time()
-        print(f"the normalization for {category} took: {(end_time8 - start_time8):.4f} seconds.")
-    else:
-        print(f"\n ❌ normalization is switched off, set 'normalize_pics=True' if needed") 
+        print(f"{' '*20} the normalization for {category} took: {(end_time8 - start_time8):.4f} seconds.")
+else:
+    print(f"\n ❌ normalization is switched off, set 'normalize_pics=True' if needed")
+
     
-"""
+# 6. Data Augmentation: Creating new versions of images by applying transformations like rotations or flips to enable a better model training
+if augment_pics:
+    start_time9 = time.time()
+#    under construction
+    end_time9= time.time()
+    print(f"the augmentation of the images for {category} took: {(end_time9 - start_time9):.4f} seconds.")
+else:
+    print(f"\n ❌ augmentation is switched off, set 'augment_pics=True' if needed") 
 
 
 
 end_time = time.time()
-print(f"The whole program took {(end_time - start_time):.4f} seconds.")
+print(f"\n The whole program took {(end_time - start_time):.4f} seconds.")
 
 
 """
