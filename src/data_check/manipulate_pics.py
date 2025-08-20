@@ -61,19 +61,18 @@ def check_resolution(folder_path):
 
 def resize_images(input_folder, output_folder, target_resolution):
     """
-    Resizes all images in an input folder to the target resolution and saves them
-    to output folder.
-    ATTENTION: Even if the original pics are in JPG format this function stores the processed images 
-    in PNG format which does not lose information! This format is recommended for model training
+    # Resizes all images in an input_folder to the target resolution and saves them to output_folder
+    # ATTENTION: Even if the original pics are in JPG format this function stores the processed images 
+    # in PNG format which does not lose information! This format is recommended for model training
     #
-    # returns: nothing
+    # returns: the success1 bool flag True if everything worked fine
     """
+    success1= False
     os.makedirs(output_folder, exist_ok=True)
     files = [f for f in os.listdir(input_folder) if f.endswith(('.png', '.jpg', '.jpeg'))]
-
     if not files:
         print(f"No image files found in '{input_folder}'. Skipping resize.")
-        return
+        return(success1)
 
     print(f">>> Resizing images in '{input_folder}' to {target_resolution[1]}x{target_resolution[0]}...")
     for filename in files:
@@ -86,40 +85,42 @@ def resize_images(input_folder, output_folder, target_resolution):
             cv2.imwrite(output_path, resized_img)
             
         except Exception as e:
-            print(f"❌ Error resizing image {filename}: {e}")
-    print("✅ Resizing complete.")
-    return()
+            print(f" ❌ Error resizing image {filename}: {e}")
+            success1= False
+            return(success1)
+    print(" ✅ Resizing complete.")
+    return(success1)
 
 
 def normalize_images(input_folder, output_folder):
     """
-    Normalizes the pixel values of images in a folder to a range of 0 to 1
+    # Normalizes the pixel values of images in a folder to a range of 0 to 1
+    # ATTENTION: from here onward the images are not visible anymore, they are just numpy arrays
     #
-    # returns: nothing
+    # returns: the success1 bool flag True if everything worked fine
     """
+    success1= False
     os.makedirs(output_folder, exist_ok=True)
     files = [f for f in os.listdir(input_folder) if f.endswith(('.png', '.jpg', '.jpeg'))]
-
     if not files:
-        print(f"No image files found in '{input_folder}'. Skipping normalization.")
-        return
+        print(f" ❌ Nothing to normalize! No image files found in '{input_folder}'")
+        success1= False
+        return(success1)
 
-    print(f"\nNormalizing images in '{input_folder}'...")
+    print(f"--- start normalizing images from: '{input_folder}' and copying it to: {output_folder}")
     for filename in files:
         try:
-            input_path = os.path.join(input_folder, filename)
-            output_path = os.path.join(output_folder, filename)
-            
-            img = cv2.imread(input_path)
-            # Convert to float and normalize by dividing by the max pixel value (255 for 8-bit images)
-            normalized_img = img.astype(np.float32) / 255.0
-            
-            # Save the normalized image. Note: cv2.imwrite handles float arrays by converting back to 8-bit.
-            # To preserve the float values, you might need to save in a different format (e.g., .npy) or with a specific flag.
-            # For most training pipelines, this is fine, but it's an important detail to be aware of.
-            cv2.imwrite(output_path, normalized_img * 255)
-            
+            input_path = os.path.join(input_folder, filename)           #>> construct the paths
+            output_path = os.path.join(output_folder, filename) 
+
+            img = cv2.imread(input_path)            
+            normalized_img = img.astype(np.float32) / 255.0             #>> Convert to float and normalize by dividing by the max pixel value (255 for 8-bit images)
+            np.save(output_path, normalized_img)                        #>> Save the former picture as a normalized NumPy array
+            #cv2.imwrite(output_path, normalized_img * 255)              #>> Save the original image back that anihilates the normalization
+            success1= True            
         except Exception as e:
-            print(f"❌ Error normalizing image {filename}: {e}")
-    print("✅ Normalization complete.")
-    return()
+            success1= False
+            print(f" ❌ Error normalizing image {filename}: {e}")
+            exit()
+    print(" ✅ Normalization complete.")
+    return(success1)
