@@ -36,21 +36,21 @@ def online_data_download(base_path_download, dataset_name):
             cli_command = ["kaggle", "datasets", "download", dataset_name, "-p", base_path_download, "--unzip"]
             # Added `encoding='utf-8'` to handle UnicodeDecodeError
             process = subprocess.run(cli_command, check=True, capture_output=True, text=True, encoding='utf-8')
-            print("Kaggle CLI download successful.")
-            print("Output:\n", process.stdout)
+            print(" ✅ Kaggle CLI download successful.")
+            print("Output:", process.stdout)
             print("Errors:\n", process.stderr)
             success1= True
         except subprocess.CalledProcessError as e:
-            print(f"\nError: Kaggle CLI failed. Details:")
+            print(f"\n ❌ Error: Kaggle CLI failed. Details:")
             print("Return Code:", e.returncode)
             print("STDOUT:", e.stdout)
             print("STDERR:", e.stderr)
             exit()
         except FileNotFoundError:
-            print("\nError: The 'kaggle' command was not found. Please ensure the Kaggle API is installed and in your system's PATH.")
+            print("\n ❌ Error: The 'kaggle' command was not found. Please ensure the Kaggle API is installed and in your system's PATH.")
             exit()
     except Exception as e:
-        print(f"\nAn unexpected error occurred during download: {e}")
+        print(f"\n ❌ An unexpected error occurred during download: {e}")
         exit()
     
     return(success1)
