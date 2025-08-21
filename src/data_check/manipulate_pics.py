@@ -20,6 +20,8 @@ import pandas as pd
 import os                                                                       #>> lib to interact with the OP-system, creating directories, listing files etc
 import cv2                                                                      #>> lib Reading/writing images, resizing, handling images as NumPy arrays
 import hashlib                                                                  #>> creating unique fingerprints of files
+import random                                                                   #>> for shuffling the data
+import shutil                                                                   #>> lib for higher-level file operations, copying and deleting entire directories etc
 
 
 def check_resolution(folder_path):
@@ -128,20 +130,55 @@ def normalize_images(input_folder, output_folder):
 
 def split_data(input_folder, output_folder, splitfactor):
     """
-    # this function takes all the numpy array files from input_folder splits them into training and testing subfolder according to
-    # the factor "splitfactor"
+    # this function takes all the numpy array files from input_folder splits them into training, validation and testing subfolders
+    # according to the factor "splitfactor"
     # 
     #
     # returns: the success1 bool flag True if everything worked fine
     """
     success1= False
-    print("XXXXXXXXXXXXXXXXX  data splitting function UNDER CONSTRUCTION XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX")
+    all_files = [f for f in os.listdir(input_folder) if f.endswith('.npy')]                             #>> Get all the .npy files from the input_folder
+    if not all_files:
+        print(f" ❌ No .npy files found in '{input_folder}'. Skipping data split.")
+        return success1
+
+    print(f"--- Starting data split operation for {len(all_files)} files ---")    
+    random.shuffle(all_files)                                                                           #>> Shuffle the files to ensure a random distribution
+    
+    total_files = len(all_files)                                                                        #>> Calculate the number of total files for each split
+    train_count = int(total_files * splitfactor['train'])                                               #>> Calculate the number of training files
+    validation_count = int(total_files * splitfactor['validation'])                                     #>> Calculate the number of validation files
+        
+    train_files = all_files[:train_count]                                                               #>> put the first train_count files to the train data
+    validation_files = all_files[train_count:train_count + validation_count]                            #>> put the files from train_count up to (train_count + validation_count) to validation data
+    test_files = all_files[train_count + validation_count:]                                             #>> rest goes to test data
+
+    train_folder = os.path.join(output_folder, 'train')                                                 #>> Define the 3 subfolders for the splitted data
+    validation_folder = os.path.join(output_folder, 'validation')
+    test_folder = os.path.join(output_folder, 'test')
+    
+    os.makedirs(train_folder, exist_ok=True)                                                            #>> create the 3 subfolders for the splitted data
+    os.makedirs(validation_folder, exist_ok=True)
+    os.makedirs(test_folder, exist_ok=True)    
+    try:                                                                                                #>> Copy the 3 file sets to their respective new folders
+        for filename in train_files:
+            print(f"--- splitting training set: {len(train_files)} files ({splitfactor['train'] * 100}%)")
+            shutil.copy(os.path.join(input_folder, filename), os.path.join(train_folder, filename))
+        for filename in validation_files:
+            print(f"--- splitting validation set: {len(validation_files)} files ({splitfactor['validation'] * 100}%)")
+            shutil.copy(os.path.join(input_folder, filename), os.path.join(validation_folder, filename))
+        for filename in test_files:
+            print(f"--- splitting test set: {len(test_files)} files ({splitfactor['test'] * 100}%)")
+            shutil.copy(os.path.join(input_folder, filename), os.path.join(test_folder, filename))
+        success1 = True
+    except Exception as e:
+        success1 = False
+        print(f" ❌ Failure during file copy: {e}")
 
     if success1:
-        print(" ✅ splitting operation on folder: {input_folder} complete! data stored in {output_folder} ")
+        print(f" ✅ splitting operation on folder: {input_folder} complete! data stored in {output_folder}")
     else:
-        print(" ❌ Failure! splitting operation: {how1} on folder: {input_folder} failed")
-
+        print(f" ❌ Failure! splitting data set of folder: {input_folder} failed")
     return(success1)
 
 
