@@ -124,3 +124,51 @@ def normalize_images(input_folder, output_folder):
             exit()
     print(" ✅ Normalization complete.")
     return(success1)
+
+
+def split_data(input_folder, output_folder, splitfactor):
+    """
+    # this function takes all the numpy array files from input_folder splits them into training and testing subfolder according to
+    # the factor "splitfactor"
+    # 
+    #
+    # returns: the success1 bool flag True if everything worked fine
+    """
+    success1= False
+    print("XXXXXXXXXXXXXXXXX  data splitting function UNDER CONSTRUCTION XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX")
+
+    if success1:
+        print(" ✅ splitting operation on folder: {input_folder} complete! data stored in {output_folder} ")
+    else:
+        print(" ❌ Failure! splitting operation: {how1} on folder: {input_folder} failed")
+
+    return(success1)
+
+
+def augment_images(input_folder, output_folder, how1):
+    """
+    # Create extra augmented images from the cleaned originals, to provide "more" data for model training
+    # that helps to prevent overfitting
+    # it takes all immages in input_folder augments them according to the value in "how1" and stores them in the new given folder output_folder
+    # The value of how1 can be:
+    # "rotate":     for Rotation > teaches the model to recognize the lungs and infection regardless of the patient's exact orientation
+    # "flipping":   for Flipping > flipping horizontally helps the model understand that a left lung is the same as a right lung and that 
+    #                               disease patterns are often symmetrical
+    # "contrast":   for Changes Contrast > helps the model generalize to X-rays that may have been taken with different machine settings
+    # "brightness": for Changes in Brightness > helps the model generalize to X-rays that may have been taken with different machine settings
+    # "zooming":    for Zooming > teaches the model to focus on the lung area, even if it's slightly different in size or position 
+    #                               from one image to the next.
+    # "cropping":   for Cropping > teaches the model to focus on the lung area, even if it's slightly different in size or position 
+    #                               from one image to the next.
+    #
+    # returns: the success1 bool flag True if everything worked fine
+    """
+    success1= False
+    print("XXXXXXXXXXXXXXXXX  augmentation function UNDER CONSTRUCTION XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX")
+
+    if success1:
+        print(" ✅ augmentation operation: {how1} on folder: {input_folder} complete")
+    else:
+        print(" ❌ Failure! augmentation operation: {how1} on folder: {input_folder} failed")
+
+    return(success1)
