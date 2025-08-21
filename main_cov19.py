@@ -56,9 +56,9 @@ from src.data_check.online_data_download import online_data_download
 from src.data_check.manipulate_pics import check_resolution
 from src.data_check.manipulate_pics import resize_images
 from src.data_check.manipulate_pics import normalize_images
+from src.data_check.manipulate_pics import split_data
 from src.data_check.manipulate_pics import augment_images
 #from src.data_check.data_precheck1 import delete_duplicates
-
 
 
 # define the pathes to the raw and processed data -------------------------------------------------------------------------
@@ -82,11 +82,16 @@ do_data_precheck= False                                                         
 check_duplicates1= False                                                         #>> switches the duplicates check on=True or off
 resize_resolution= False                                                         #>> switches the picture resolution resize function on=True or off
 normalize_pics= False                                                            #>> switches the xray normalization function on=True or off
-split_pics= False                                                                #>> switches the data split function on=True or off
+split_pics= True                                                                #>> switches the data split function on=True or off
 augment_pics= False                                                              #>> switches the augmentation of the images on=True or off
 
 # define base variables
-success= np.zeros(20)                                                           #>> this bool list contains the flag whether a section has been passed successfully(True)
+# Dictionary to track the success of each step
+success = {0: False, 1: False, 2: False, 3: False,                              #>> Dictionary to track the success(True) of each section
+        4: False, 5: False, 6: False, 7: False, 8: False}
+split_factor = {'train': 0.8, 'validation': 0.1, 'test': 0.1}                   #>> dictionary for the split factor 80% training, 10% validation, 10% testing
+
+# if __name__ == "__main__":
 
 # section 0: in case fresh download of kaggle cov-19 data is neccessary, download the latest data set directly from kaagle
 if reload_data:
@@ -113,13 +118,13 @@ start_time = time.time()
 # section 2: check basic parameters for each given picture category ---------------------------------------------------------------------------------
 if do_data_precheck:                                                                                                #>> if data precheck is wanted
     correct_res= []                                                                                                 #>> flag list whether the resolution is equal or not                                                                                             
-    for kk, category in enumerate(pic_categories):
+    for mm, category in enumerate(pic_categories):
         success[2]= False
         start_time5 = time.time() 
         print(f"\n{'='*50} Beginning checks for category: {category} ")
         xray_folder_raw = os.path.join(base_path_raw_data, category, pic_subf_xrays)                                #>> build the paths to the data
         masks_folder_raw = os.path.join(base_path_raw_data, category, pic_subf_masks)
-        metadata_file= os.path.join(base_path_raw_data, metadata_files[kk])
+        metadata_file= os.path.join(base_path_raw_data, metadata_files[mm])
         try:
             metadata_df = pd.read_excel(metadata_file)                                                              #>> load corresponding metadata file
         except FileNotFoundError:
@@ -134,13 +139,13 @@ else:
 
 # section 3: check for duplicates AND copy the preprocessed data to the choosen folder node --------------------------------------------------------
 if check_duplicates1:
-    for kk, category in enumerate(pic_categories):
+    for mm, category in enumerate(pic_categories):
         success[3]= False
         start_time2 = time.time()
         print(f"\n{'>'*50} searching for duplicates in the raw data of: {category}")
         xray_folder_raw = os.path.join(base_path_raw_data, category, pic_subf_xrays)
         masks_folder_raw = os.path.join(base_path_raw_data, category, pic_subf_masks)
-        metadata_file= os.path.join(base_path_raw_data, metadata_files[kk])
+        metadata_file= os.path.join(base_path_raw_data, metadata_files[mm])
         try:
             metadata_df = pd.read_excel(metadata_file)                                                                      #>> load corresponding metadata file
         except FileNotFoundError:
@@ -155,7 +160,7 @@ if check_duplicates1:
         # Define and create the paths to the PRE-PROCESSED data ------------------------------------------------------------------------------------
         xray_folder_preprocessed = os.path.join(base_path_preprocessed, category, pic_subf_xrays)
         masks_folder_preprocessed = os.path.join(base_path_preprocessed, category, pic_subf_masks)
-        new_metadata_file= os.path.join(base_path_preprocessed, metadata_files[kk].split('.')[0] + '_preproc.xlsx')    #>> path + filename for cleaned Metadata file
+        new_metadata_file= os.path.join(base_path_preprocessed, metadata_files[mm].split('.')[0] + '_preproc.xlsx')    #>> path + filename for cleaned Metadata file
         
         # copy all xray data from the raw folder to the preprocessed folder  WITHOUT any duplicates ------------------------------------------------
         success[3], non_duplicate_files= copy_non_duplicates(duplicates, "xrays", xray_folder_raw, xray_folder_preprocessed)
@@ -220,7 +225,7 @@ if normalize_pics:                                                              
     for mm, category in enumerate(pic_categories):
         success[5]= False
         start_time8 = time.time()
-        print(f"\n{'>'*10} starting the normalization of the xrays for category: '{category}' Go! and fetch a coffee!")
+        print(f"\n{'>'*10} starting the normalization of the images for category: '{category}' Go! and fetch a coffee!")
         xray_folder_resized = os.path.join(base_path_resized, category, pic_subf_xrays)                             #>> construct the paths
         masks_folder_resized = os.path.join(base_path_resized, category, pic_subf_masks)
         xray_folder_normalized = os.path.join(base_path_normalized, category, pic_subf_xrays)                       #>> construct the paths to normalized pics
@@ -244,13 +249,22 @@ else:
 
 
 # section 6: Data splitting in train, test etc. data ------------------------------------------------------------------------------------------------------
-if split_pics:
-    success[6]= False
-    start_time9 = time.time()
-#    under construction
-    #success[6]= split_data(input_folder, output_folder, splitfactor)
-    end_time9= time.time()
-    print(f"the data split for {category} took: {(end_time9 - start_time9):.4f} seconds.")
+if split_pics:                                                                                                      #>> if data set splitting is wanted
+    for mm, category in enumerate(pic_categories):
+        success[6]= False
+        start_time9 = time.time()
+        print(f"\n{'>'*10} starting the data set splitting for category: '{category}' Go! and fetch a coffee!")
+        xray_folder_normalized = os.path.join(base_path_normalized, category, pic_subf_xrays)                       #>> construct the paths to normalized pics
+        masks_folder_normalized = os.path.join(base_path_normalized, category, pic_subf_masks)       
+        xray_folder_split = os.path.join(base_path_split, category, pic_subf_xrays)                                 #>> define the path to the splitted data set        
+        masks_folder_split = os.path.join(base_path_split, category, pic_subf_masks)
+        
+        xray_success = split_data(xray_folder_normalized, xray_folder_split, split_factor)                          #>> Split X-ray images
+        masks_success = split_data(masks_folder_normalized, masks_folder_split, split_factor)                       #>> Split masks images
+        
+        success[6] = xray_success and masks_success                                                                 #>> success only when both splits are ok      
+        end_time9= time.time()
+        print(f"the data split for {category} took: {(end_time9 - start_time9):.4f} seconds.")
 else:
     print(f"\n ❌ data split is switched off, set 'split_pics= True' if needed") 
 
