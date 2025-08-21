@@ -73,8 +73,8 @@ meta_column_name= "FILE NAME"                                                   
 base_path_preprocessed = r"./data/processed/1PreProc"                           #>> path node to the PREprocessed data 
 base_path_resized = r"./data/processed/2resized"                                #>> path node to the resized picture data 
 base_path_normalized= r"./data/processed/3normalized"                           #>> path node to the normalized picture data 
-base_path_split= r"./data/processed/5split"                                     #>> path node to the splitted picture data 
-base_path_augmented= r"./data/processed/4augmented"                             #>> path node to the created augmented picture data
+base_path_split= r"./data/processed/4split"                                     #>> path node to the splitted picture data 
+base_path_augmented= r"./data/processed/5augmented"                             #>> path node to the created augmented picture data
 
 # select_section: select the modules of data preprocessing that shall be executed ---------------------------------------------------------
 reload_data= False                                                               #>> switches the data reload from kaggle on=True or off=False
