@@ -27,9 +27,12 @@ import shutil                                                                   
 def check_resolution(folder_path):
     """
     Checks if all images in a folder have the same resolution
+    # folder_path= complete folder name from where to check all the images
+    # success1= bool value, whether the function completed the task successful(True)
     #
-    # returns: common resolution
+    # returns: success1 and current_res (common resolution)
     """
+    success1= False
     files = [f for f in os.listdir(folder_path) if f.endswith(('.png', '.jpg', '.jpeg'))]
     if not files:
         print(f"No image files found in '{folder_path}'.")
@@ -41,7 +44,7 @@ def check_resolution(folder_path):
     ref_res = first_image.shape[:2]                 #>> evaluate the height, width
 
     print(f"--- Resolution Check for '{folder_path}' ---")
-    print(f"Reference resolution: {ref_res[1]}x{ref_res[0]} pixels.")
+    print(f"{' '*15} Reference resolution: {ref_res[1]}x{ref_res[0]} pixels.")
 
     inconsistent_images = []
     for file_name in files[1:]:
@@ -53,12 +56,13 @@ def check_resolution(folder_path):
             inconsistent_images.append(file_name)
 
     if inconsistent_images:
-        print("❌ Resolution check failed! Inconsistent resolutions found:")
+        print("❌ Resolution check failed! The follwing pictures in folder: {folder_path} have a different resolution:")
         for img in inconsistent_images:
             print(f"  - {img}")
     else:
-        print("✅ Resolution check passed! All images have the same resolution.")
-    return(current_res)
+        print("✅ Resolution check passed! All images in folder: {folder_path} have the same resolution.")
+        success1= True
+    return(success1, current_res)
 
 
 def resize_images(input_folder, output_folder, target_resolution):
@@ -66,17 +70,25 @@ def resize_images(input_folder, output_folder, target_resolution):
     # Resizes all images in an input_folder to the target resolution and saves them to output_folder
     # ATTENTION: Even if the original pics are in JPG format this function stores the processed images 
     # in PNG format which does not lose information! This format is recommended for model training
+    # input_folder= complete folder name from where to copy the data from
+    # output_folder= complete folder name to which the data has to be copied
+    # target_resolution= 2 element vector with the wanted resolution
+    # success1= bool value, whether the function completed the task successful(True)
     #
-    # returns: the success1 bool flag True if everything worked fine
+    # returns: success1
     """
     success1= False
-    os.makedirs(output_folder, exist_ok=True)
+    if not isinstance(target_resolution, (list, tuple)) or len(target_resolution) != 2:                             #>> Check if target_resolution is a tuple or list of two numbers
+        print(f" ❌ Error: 'target_resolution' must be a tuple or list of two integers (e.g. (256, 256))")
+        print(f"       You provided: {target_resolution} (type: {type(target_resolution)})")
+        return False
+    os.makedirs(output_folder, exist_ok=True)                                                                       #>> create the output_folder  if it does not exist
     files = [f for f in os.listdir(input_folder) if f.endswith(('.png', '.jpg', '.jpeg'))]
     if not files:
-        print(f"No image files found in '{input_folder}'. Skipping resize.")
+        print(f"No image files found in '{input_folder}' Skipping resize")
         return(success1)
 
-    print(f">>> Resizing images in '{input_folder}' to {target_resolution[1]}x{target_resolution[0]}...")
+    print(f">>> Resizing images in '{input_folder}' to: {target_resolution[1]} 'x' {target_resolution[0]}...")
     for filename in files:
         try:
             input_path = os.path.join(input_folder, filename)
@@ -85,6 +97,7 @@ def resize_images(input_folder, output_folder, target_resolution):
             img = cv2.imread(input_path)
             resized_img = cv2.resize(img, (target_resolution[1], target_resolution[0]))
             cv2.imwrite(output_path, resized_img)
+            success1= True
             
         except Exception as e:
             print(f" ❌ Error resizing image {filename}: {e}")
@@ -98,6 +111,9 @@ def normalize_images(input_folder, output_folder):
     """
     # Normalizes the pixel values of images in a folder to a range of 0 to 1
     # ATTENTION: from here onward the images are not visible anymore, they are just numpy arrays
+    # input_folder= complete folder name from where to copy the data from
+    # output_folder= complete folder name to which the data has to be copied
+    # success1= bool value, whether the function completed the task successful(True)
     #
     # returns: the success1 bool flag True if everything worked fine
     """
@@ -109,7 +125,7 @@ def normalize_images(input_folder, output_folder):
         success1= False
         return(success1)
 
-    print(f"--- start normalizing images from: '{input_folder}' and copying it to: {output_folder}")
+    print(f"--- start normalizing images from: '{input_folder}' to >>> {output_folder}")
     for filename in files:
         try:
             input_path = os.path.join(input_folder, filename)           #>> construct the paths
@@ -132,15 +148,18 @@ def split_data(input_folder, output_folder, splitfactor):
     """
     # this function takes all the numpy array files from input_folder splits them into training, validation and testing subfolders
     # according to the factor "splitfactor"
-    # 
+    # input_folder= complete folder name from where to copy the data from
+    # output_folder= complete folder name to which the data has to be copied
+    # splitfactor= 3 dictionary with the splitfactors for train, validata and test data
+    # success1= bool value, whether the function completed the task successful(True) 
     #
-    # returns: the success1 bool flag True if everything worked fine
+    # returns: success1
     """
     success1= False
     all_files = [f for f in os.listdir(input_folder) if f.endswith('.npy')]                             #>> Get all the .npy files from the input_folder
     if not all_files:
-        print(f" ❌ No .npy files found in '{input_folder}'. Skipping data split.")
-        return success1
+        print(f" ❌ No .npy files found in '{input_folder}' Skipping data split.")
+        return (success1)
 
     print(f"--- Starting data split operation for {len(all_files)} files ---")    
     random.shuffle(all_files)                                                                           #>> Shuffle the files to ensure a random distribution
@@ -162,21 +181,20 @@ def split_data(input_folder, output_folder, splitfactor):
     os.makedirs(test_folder, exist_ok=True)    
     try:                                                                                                #>> Copy the 3 file sets to their respective new folders
         for filename in train_files:
-            print(f"--- splitting training set: {len(train_files)} files ({splitfactor['train'] * 100}%)")
+            #print(f"--- splitting training set: {len(train_files)} files ({splitfactor['train'] * 100}%)")
             shutil.copy(os.path.join(input_folder, filename), os.path.join(train_folder, filename))
         for filename in validation_files:
-            print(f"--- splitting validation set: {len(validation_files)} files ({splitfactor['validation'] * 100}%)")
+            #print(f"--- splitting validation set: {len(validation_files)} files ({splitfactor['validation'] * 100}%)")
             shutil.copy(os.path.join(input_folder, filename), os.path.join(validation_folder, filename))
         for filename in test_files:
-            print(f"--- splitting test set: {len(test_files)} files ({splitfactor['test'] * 100}%)")
+            #print(f"--- splitting test set: {len(test_files)} files ({splitfactor['test'] * 100}%)")
             shutil.copy(os.path.join(input_folder, filename), os.path.join(test_folder, filename))
         success1 = True
     except Exception as e:
-        success1 = False
         print(f" ❌ Failure during file copy: {e}")
 
     if success1:
-        print(f" ✅ splitting operation on folder: {input_folder} complete! data stored in {output_folder}")
+        print(f" ✅ splitting operation on folder: {input_folder} complete! data stored in: {output_folder}")
     else:
         print(f" ❌ Failure! splitting data set of folder: {input_folder} failed")
     return(success1)
@@ -196,9 +214,13 @@ def augment_images(input_folder, output_folder, how1):
     # "zooming":    for Zooming > teaches the model to focus on the lung area, even if it's slightly different in size or position 
     #                               from one image to the next.
     # "cropping":   for Cropping > teaches the model to focus on the lung area, even if it's slightly different in size or position 
-    #                               from one image to the next.
+    #                               from one image to the next
+    # input_folder= complete folder name from where to copy the data from
+    # output_folder= complete folder name to which the data has to be copied
+    # 
+    # success1= bool value, whether the function completed the task successful(True) 
     #
-    # returns: the success1 bool flag True if everything worked fine
+    # returns: success1
     """
     success1= False
     print("XXXXXXXXXXXXXXXXX  augmentation function UNDER CONSTRUCTION XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX")

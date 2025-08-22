@@ -16,14 +16,10 @@
 # h)
 #
 # variables section: -------------------------------------------------------------------------------------------------------
-# xray_folder= the complete path where the xray pictures can be found
-# masks_folder= the complete path where the metas pictures can be found
-# metadata_df= the DataFrame of the corresponding meta data
-# function returns the resolution value for the xrays and for the masks
-#
+# 
 # remark section: ----------------------------------------------------------------------------------------------------------
-# We have 4 main sub folders with : COVID, Lung_Opacitiy, Normal, and Viral Pneumonia.  So the categorization seems to be pre done. 
-# BUT we have a list of metadata where each picture comes from and the pre processed masks data for each category as well. 
+# We have 4 main sub folders with : COVID, Lung_Opacitiy, Normal, and Viral Pneumonia.  So the categorization seems to be pre done
+# BUT we have a list of metadata where each picture comes from and the pre processed masks data for each category as well
 # 
 #
 """
@@ -40,9 +36,11 @@ def check_coherence(xray_folder, masks_folder, metadata_df):
     # xray_folder= the complete path where the xray pictures can be found
     # masks_folder= the complete path where the metas pictures can be found
     # metadata_df= the DataFrame of the corresponding meta data
+    # success1= bool value, whether the function completed the task successful(True)
     #
-    # returns: the resolution value for the xrays and for the masks
+    # returns: success1 and the resolution value for the xrays and for the masks
     """
+    success1= False
     # Get file counts from the folders
     xray_files = [f for f in os.listdir(xray_folder) if os.path.isfile(os.path.join(xray_folder, f))]
     mask_files = [f for f in os.listdir(masks_folder) if os.path.isfile(os.path.join(masks_folder, f))]
@@ -57,19 +55,22 @@ def check_coherence(xray_folder, masks_folder, metadata_df):
 
     if len(xray_files) == len(mask_files) and len(xray_files) == metadata_count:
         print("✅ Data coherence check passed! All counts are consistent.")
+        success1= True
     else:
-        print("❌ Data coherence check failed! Counts do not match.")
-    return()
+        print("❌ Data coherence check failed! Counts do not match")
+    return(success1)
 
 def check_pixels_blackwhite(folder_path):
     """
     # Checks if mask images contain only black (0) and white (255) pixels
     # folder_path= the path in which the images are that have to be checked
+    # inconsistent_masks= contains the files with the inconsistent masks images that have been found
+    # success1= bool value, whether the function completed the task successful(True)
     #
-    # returns: nothing
+    # returns: success1
     """
+    success1= False
     files = [f for f in os.listdir(folder_path) if f.endswith(('.png', '.jpg'))]
-
     print(f"\n--- starting Mask Pixel Check for '{folder_path}' ---")
     
     inconsistent_masks = []
@@ -77,26 +78,26 @@ def check_pixels_blackwhite(folder_path):
         img_path = os.path.join(folder_path, file_name)
         img = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE)
         
-        # Check for pixel values other than 0 or 255
         unique_pixels = np.unique(img)
-        invalid_pixels = [p for p in unique_pixels if p not in [0, 255]]
+        invalid_pixels = [p for p in unique_pixels if p not in [0, 255]]                                        #>> Check for pixel values other than 0 or 255
 
         if invalid_pixels:
             inconsistent_masks.append(file_name)
 
     if inconsistent_masks:
-        print(" ❌ Attention: this files have invalid pixel values:")
+        print(" ❌ Attention: this files have pixel values other than black&white:")
         for mask in inconsistent_masks:
             print(f"  - {mask}")
     else:
         print("✅ pixel check passed! All tested files contain only black and white pixels.")
-    return()
+        success1= True
+    return(success1, inconsistent_masks)
 
 def print_duplicates(duplicates_dict):
     """
     # helper function to print the duplicates dictionary in a readable format
     # duplicates_dict= the dictonary containing the duplicate images
-    # 
+    #  
     # returns: nothing
     """
     if not duplicates_dict:
@@ -112,9 +113,11 @@ def check_duplicates(folder_path):
     """
     # Checks a folder for duplicate files based on their SHA256 hash
     # folder_path= the path in which the images are, that have to be checked
+    # success1= bool value, whether the function completed the task successful(True)
     #
-    # returns:  dictionary of duplicate files
+    # returns:  success1 and dictionary of duplicate files
     """
+    success1= False
     print(f"--- starting Duplicate Check for: {' '*10}{folder_path} ")
     hashes = {}
     duplicates = {}    
@@ -144,11 +147,12 @@ def check_duplicates(folder_path):
             hashes[file_hash] = filename
     if not duplicates:
         print("✅ No duplicate files found.")
+        success1= True
     else:
         print(f"❌ Attention! {len(duplicates)} duplicate sets found.")
-    return duplicates
+    return (success1, duplicates)
 
-def delete_duplicates_on_folders(duplicates_dict, xray_folder, masks_folder, metadata_df):
+def delete_duplicates_on_folders(duplicates_dict, xray_folder, masks_folder, metadata_df, meta_column_name):
     """
     # Deletes all (1 or more) duplicates from the X-ray and mask folders, AND creates a new metadata file where those duplicate rows are deleted too
     # Attention it deletes all the duplicates directly inside the original folders
@@ -157,13 +161,16 @@ def delete_duplicates_on_folders(duplicates_dict, xray_folder, masks_folder, met
     # xray_folder= the complete path where the xray pictures can be found
     # masks_folder= the complete path where the metas pictures can be found
     # metadata_df= the DataFrame of the corresponding meta data
+    # meta_column_name= exact name of the column in metadata files where the pic name is stored
+    # success1= bool value, whether the function completed the task successful(True)
     #
-    # returns:  the cleaned metadata file
+    # returns:  success1 and the cleaned metadata file
     """
+    success1= True                                                                                  #>> for this function start with check boolean True
     if not duplicates_dict:
         print("No duplicates to delete")
+        success1= True
         return metadata_df
-
     total_deleted = 0
     # Create a new, filtered DataFrame to build the cleaned metadata
     cleaned_metadata_df = metadata_df.copy()
@@ -183,6 +190,7 @@ def delete_duplicates_on_folders(duplicates_dict, xray_folder, masks_folder, met
                 total_deleted += 1
             except OSError as e:
                 print(f"Error deleting X-ray file {filename}: {e.strerror}")
+                success1= False
 
             # Delete the mask file
             try:
@@ -190,13 +198,15 @@ def delete_duplicates_on_folders(duplicates_dict, xray_folder, masks_folder, met
                 print(f"  - Deleted mask:  {filename}")
             except OSError as e:
                 print(f"Error deleting mask file {filename}: {e.strerror}")
+                success1= False
 
             # Delete the corresponding entry in the metadata DataFrame
-            cleaned_metadata_df = cleaned_metadata_df[cleaned_metadata_df['FILE NAME'] != filename]
+            cleaned_metadata_df = cleaned_metadata_df[cleaned_metadata_df[meta_column_name] != filename]
             print(f"  - Deleted metadata entry for: {filename}")
     
     print(f"\nSuccessfully deleted {total_deleted} duplicate entries.")
-    return cleaned_metadata_df
+    if not success1: success1= True
+    return (success1, cleaned_metadata_df)
 
 def copy_non_duplicates(duplicates_dict, data_name1, IN_folder, OUT_folder):
     """
@@ -206,9 +216,9 @@ def copy_non_duplicates(duplicates_dict, data_name1, IN_folder, OUT_folder):
     # data_name1= string with the name of the date type (xrays, masks, etc.) that has to be copied
     # IN_folder= complete folder name from where to copy the data from
     # OUT_folder= complete folder name to which the data has to be copied
+    # success1= bool value, whether the function completed the task successful(True)
     #
-    # returns:  the success1 bool flag True if everything worked fine, False if an error occurred
-    #           AND the list of NON duplicate files in the folder IN_folder
+    # returns:  success1 and the list of NON duplicate files in the folder IN_folder
     """
     copied_files= 0                                                                                                 #>> check counter for files copied in for loop
     success1= False
