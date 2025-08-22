@@ -3,11 +3,11 @@
 # project mentor: 
 # project team: Rita, Nizar, Stephen
 # project kick off: 2025-08-11
-# verion: 2025-08-18_1 
+# verion: 2025-08-22 
 # Type: function
-# Task: this function cross checks for a given folder-node:
+# Task: source file contains functions to do check and clean operations on all pictures given in a folder-node:
 # a) function check_coherence: whether the numnber of pictures in the subfolder "masks", subfolder "xray" and the corresponding metadata list is the same.
-# b) function check_mask_pixels:  checks whether all pixels of the masks pictures are really black&white only
+# b) function check_pixels_blackwhite:  checks whether all pixels of the masks pictures are really black&white only
 # c) function print_duplicates:  enables the well readable printing of the found duplicates
 # d) function check_duplicates: checks whether in a folder there are duplicate pictures via hash comparison
 # e) function delete_duplicates_on_folders: deletes duplicate images directly in the same folder > dangerous
@@ -37,8 +37,11 @@ import shutil                                                                   
 def check_coherence(xray_folder, masks_folder, metadata_df):
     """
     # Checks if the number of X-ray images, masks, and metadata entries are consistent
+    # xray_folder= the complete path where the xray pictures can be found
+    # masks_folder= the complete path where the metas pictures can be found
+    # metadata_df= the DataFrame of the corresponding meta data
     #
-    # returns: nothing
+    # returns: the resolution value for the xrays and for the masks
     """
     # Get file counts from the folders
     xray_files = [f for f in os.listdir(xray_folder) if os.path.isfile(os.path.join(xray_folder, f))]
@@ -58,9 +61,10 @@ def check_coherence(xray_folder, masks_folder, metadata_df):
         print("❌ Data coherence check failed! Counts do not match.")
     return()
 
-def check_mask_pixels(folder_path):
+def check_pixels_blackwhite(folder_path):
     """
     # Checks if mask images contain only black (0) and white (255) pixels
+    # folder_path= the path in which the images are that have to be checked
     #
     # returns: nothing
     """
@@ -91,6 +95,7 @@ def check_mask_pixels(folder_path):
 def print_duplicates(duplicates_dict):
     """
     # helper function to print the duplicates dictionary in a readable format
+    # duplicates_dict= the dictonary containing the duplicate images
     # 
     # returns: nothing
     """
@@ -106,6 +111,7 @@ def print_duplicates(duplicates_dict):
 def check_duplicates(folder_path):
     """
     # Checks a folder for duplicate files based on their SHA256 hash
+    # folder_path= the path in which the images are, that have to be checked
     #
     # returns:  dictionary of duplicate files
     """
@@ -147,6 +153,10 @@ def delete_duplicates_on_folders(duplicates_dict, xray_folder, masks_folder, met
     # Deletes all (1 or more) duplicates from the X-ray and mask folders, AND creates a new metadata file where those duplicate rows are deleted too
     # Attention it deletes all the duplicates directly inside the original folders
     # function not used at the moment
+    # duplicates_dict= the dictonary containing the duplicate images
+    # xray_folder= the complete path where the xray pictures can be found
+    # masks_folder= the complete path where the metas pictures can be found
+    # metadata_df= the DataFrame of the corresponding meta data
     #
     # returns:  the cleaned metadata file
     """
@@ -192,6 +202,10 @@ def copy_non_duplicates(duplicates_dict, data_name1, IN_folder, OUT_folder):
     """
     # copies all content of the data with the name data_name1 in the IN_folder to 
     # to the OUT_folder but WITHOUT all the duplicates given in duplicates_dict
+    # duplicates_dict= the dictonary containing the duplicate images
+    # data_name1= string with the name of the date type (xrays, masks, etc.) that has to be copied
+    # IN_folder= complete folder name from where to copy the data from
+    # OUT_folder= complete folder name to which the data has to be copied
     #
     # returns:  the success1 bool flag True if everything worked fine, False if an error occurred
     #           AND the list of NON duplicate files in the folder IN_folder
@@ -220,22 +234,4 @@ def copy_non_duplicates(duplicates_dict, data_name1, IN_folder, OUT_folder):
     else:
         print(f"❌ file copy went wrong! from {len(non_duplicate_files)} only {copied_files} have been copied\n")
     return (success1, non_duplicate_files)
-
-# --- Main of the data pre check --------------------------------------------------------------------------------------------
-def data_precheck1(xray_folder, masks_folder, metadata_df ):
-    """
-    # xray_folder= the complete path where the xray pictures can be found
-    # masks_folder= the complete path where the metas pictures can be found
-    # metadata_df= the DataFrame of the corresponding meta data
-    # 
-    # returns:  nothing
-    """
-    
-    # Check 1: Coherence
-    check_coherence(xray_folder, masks_folder, metadata_df)
-
-    # Check 2: that all masks pictures contain black and white only
-    check_mask_pixels(masks_folder)
-
-    return()
 

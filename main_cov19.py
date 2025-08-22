@@ -3,7 +3,7 @@
 # project mentor: 
 # project team: Rita, Nizar, Stephen
 # project kick off: 2025-08-11
-# verion: 2025-08-21 
+# verion: 2025-08-22 
 # Type: Main
 # Task: this is the main program for the covid-19 xray detection project
 # It is split in a cascade of task sections for the different steps. The section numbers are:
@@ -48,7 +48,8 @@ import shutil                                                                   
 
 
 # import all neccessary project functions
-from src.data_check.data_precheck1 import data_precheck1
+from src.data_check.data_precheck1 import check_coherence
+from src.data_check.data_precheck1 import check_pixels_blackwhite
 from src.data_check.data_precheck1 import check_duplicates
 from src.data_check.data_precheck1 import print_duplicates
 from src.data_check.data_precheck1 import copy_non_duplicates
@@ -78,11 +79,11 @@ base_path_augmented= r"./data/processed/5augmented"                             
 
 # select_section: select the modules of data preprocessing that shall be executed ---------------------------------------------------------
 reload_data= False                                                               #>> switches the data reload from kaggle on=True or off=False
-do_data_precheck= False                                                          #>> switches the data pre check on=True or off=False
+do_data_precheck= True                                                          #>> switches the data pre check on=True or off=False
 check_duplicates1= False                                                         #>> switches the duplicates check on=True or off
 resize_resolution= False                                                         #>> switches the picture resolution resize function on=True or off
 normalize_pics= False                                                            #>> switches the xray normalization function on=True or off
-split_pics= True                                                                #>> switches the data split function on=True or off
+split_pics= False                                                                #>> switches the data split function on=True or off
 augment_pics= False                                                              #>> switches the augmentation of the images on=True or off
 
 # define base variables
@@ -121,7 +122,7 @@ if do_data_precheck:                                                            
     for mm, category in enumerate(pic_categories):
         success[2]= False
         start_time5 = time.time() 
-        print(f"\n{'='*50} Beginning checks for category: {category} ")
+        print(f"\n{'='*50} Beginning pre checks for category: {category} ")
         xray_folder_raw = os.path.join(base_path_raw_data, category, pic_subf_xrays)                                #>> build the paths to the data
         masks_folder_raw = os.path.join(base_path_raw_data, category, pic_subf_masks)
         metadata_file= os.path.join(base_path_raw_data, metadata_files[mm])
@@ -131,7 +132,8 @@ if do_data_precheck:                                                            
             print(f"❌ Error: The metadata file '{metadata_file}' was not found. Please update the path in the script")
             exit()   
         
-        data_precheck1(xray_folder_raw, masks_folder_raw, metadata_df )                                             #>> call the precheck function
+        check_coherence(xray_folder_raw, masks_folder_raw, metadata_df)                                             #>> Check 1: Coherence
+        check_pixels_blackwhite(masks_folder_raw)                                                                         #>> Check 2: that all masks pictures contain black and white only
         end_time5 = time.time()
         print(f"{' '*20} the pre check for {category} took: {(end_time5 - start_time5):.4f} seconds.")
 else:
