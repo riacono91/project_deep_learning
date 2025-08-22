@@ -253,6 +253,10 @@ def augment_images(input_folder, output_folder, how1):
     #                               from one image to the next.
     # "cropping":   for Cropping > teaches the model to focus on the lung area, even if it's slightly different in size or position 
     #                               from one image to the next
+    # -------------------------------------------------------------------------------------------------------------------------------------------
+    # cropping as an augmentation technique: the goal is to create slightly different versions of the original image to make your
+    # model more robust. The crops are often applied randomly or with minor variations
+    # -------------------------------------------------------------------------------------------------------------------------------------------
     # input_folder= complete folder name from where to copy the data from
     # output_folder= complete folder name to which the data has to be copied
     # 
