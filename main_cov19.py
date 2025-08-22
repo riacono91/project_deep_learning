@@ -79,10 +79,10 @@ base_path_augmented= r"./data_min/processed/5augmented"                         
 
 # select_section: select the modules of data preprocessing that shall be executed ---------------------------------------------------------
 reload_data= False                                                               #>> switches the data reload from kaggle on=True or off=False
-do_data_precheck= True                                                          #>> switches the data pre check on=True or off=False
-check_duplicates1= True                                                         #>> switches the duplicates check on=True or off
-resize_resolution= True                                                         #>> switches the picture resolution resize function on=True or off
-normalize_pics= True                                                            #>> switches the xray normalization function on=True or off
+do_data_precheck= False                                                          #>> switches the data pre check on=True or off=False
+check_duplicates1= False                                                         #>> switches the duplicates check on=True or off
+resize_resolution= False                                                         #>> switches the picture resolution resize function on=True or off
+normalize_pics= False                                                            #>> switches the xray normalization function on=True or off
 split_pics= True                                                                #>> switches the data split function on=True or off
 augment_pics= False                                                              #>> switches the augmentation of the images on=True or off
 
@@ -261,11 +261,10 @@ else:
     print(f"\n ❌ normalization is switched off, set 'normalize_pics=True' if needed")
 
 
-# section 6: Data splitting in train, test etc. data ------------------------------------------------------------------------------------------------------
+# section 6: synchronous data splitting of xrays AND masks in train, test etc. data ----------------------------------------------------------------------------------
 if split_pics:                                                                                                              #>> if data set splitting is wanted
     success[6]= False
-    success_split_xrays= np.zeros(len(pic_categories))
-    success_split_masks= np.zeros(len(pic_categories))
+    success_split= np.zeros(len(pic_categories))
     for mm, category in enumerate(pic_categories):
         start_time9 = time.time()
         print(f"\n{'>'*30} starting the data set splitting for category: '{category}' Go! and fetch a coffee!")
@@ -274,12 +273,11 @@ if split_pics:                                                                  
         xray_folder_split = os.path.join(base_path_split, category, pic_subf_xrays)                                         #>> define the path to the splitted data set        
         masks_folder_split = os.path.join(base_path_split, category, pic_subf_masks)
         
-        success_split_xrays[mm] = split_data(xray_folder_normalized, xray_folder_split, split_factor)                       #>> Split X-ray images
-        success_split_masks[mm] = split_data(masks_folder_normalized, masks_folder_split, split_factor)                     #>> Split masks images
+        success_split[mm] = split_data(xray_folder_normalized, masks_folder_normalized, xray_folder_split, masks_folder_split, split_factor)      #>> Split data
         
         end_time9= time.time()
         print(f"{' '*20} the data split for {category} took: {(end_time9 - start_time9):.4f} seconds.")
-    if (success_split_xrays.all()== True and success_split_masks.all()== True): success[6]= True                            #>> final test whether all steps in this section have been successful
+    if (success_split.all()== True): success[6]= True                            #>> final test whether all steps in this section have been successful
 else:
     print(f"\n ❌ data split is switched off, set 'split_pics= True' if needed") 
 
