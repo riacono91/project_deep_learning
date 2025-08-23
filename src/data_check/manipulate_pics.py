@@ -41,8 +41,7 @@ def check_resolution(folder_path):
     first_image = cv2.imread(first_image_path)
     ref_res = first_image.shape[:2]                 #>> evaluate the height, width
 
-    print(f"--- Resolution Check for '{folder_path}' ---")
-    print(f"{' '*15} Reference resolution: {ref_res[1]}x{ref_res[0]} pixels.")
+    print(f"\n--- Resolution Check for '{folder_path}' --- Reference resolution: {ref_res[1]}x{ref_res[0]} pixels")
 
     inconsistent_images = []
     for file_name in files[1:]:
@@ -58,7 +57,7 @@ def check_resolution(folder_path):
         for img in inconsistent_images:
             print(f"  - {img}")
     else:
-        print("✅ Resolution check passed! All images in folder: {folder_path} have the same resolution.")
+        print(" ✅ Resolution check passed! All images in folder: {folder_path} have the same resolution.")
         success1= True
     return(success1, current_res)
 
@@ -203,28 +202,25 @@ def normalize_images(input_folder, output_folder):
     return(success1)
 
 
-def split_data(xray_input_folder, mask_input_folder, xray_output_folder, mask_output_folder, split_factor):
+def split_data(input_folder, output_folder, split_factor):
     """
     # this function takes all the numpy array files from input_folder splits them into training, validation and testing subfolders
     # according to the factor "splitfactor"
-    # xray_input_folder= complete xray folder name from where to copy the data from
-    # mask_input_folder= complete xray folder name to which the data has to be copied
-    # xray_output_folder= complete masks folder name from where to copy the data from
-    # mask_output_folder= complete masks folder name to which the data has to be copied
+    # input_folder= complete xray folder name from where to copy the data from
+    # output_folder= complete masks folder name from where to copy the data from
     # split_factor= 3 dictionary with the splitfactors for train, validata and test data
     # success1= bool value, whether the function completed the task successful(True) 
     #
     # returns: success1
     """
     success1= False
-    all_xray_files = [f for f in os.listdir(xray_input_folder) if f.endswith('.npy')]                               #>> Get all the .npy files from the xray input_folder
+    all_xray_files = [f for f in os.listdir(input_folder) if f.endswith('.npy')]                                    #>> Get all the .npy files from the xray input_folder
     if not all_xray_files:
-        print(f" ❌ No .npy files found in '{xray_input_folder}' Skipping data split.")
+        print(f" ❌ No .npy files found in '{input_folder}' Skipping data split")
         return (success1)
 
     print(f"--- Starting data split operation for {len(all_xray_files)} files ---")    
-    random.shuffle(all_xray_files)                                                                                  #>> Shuffle the files to ensure a random distribution
-    
+    random.shuffle(all_xray_files)                                                                                  #>> Shuffle the files to ensure a random distribution    
     
     total_files = len(all_xray_files)                                                                               #>> Calculate the number of total files for each split
     train_count = int(total_files * split_factor['train'])                                                           #>> Calculate the number of training files
@@ -235,65 +231,45 @@ def split_data(xray_input_folder, mask_input_folder, xray_output_folder, mask_ou
     validation_files = all_xray_files[train_count:(train_count + validation_count)]
     test_files = all_xray_files[train_count + validation_count:]                                                    #>> rest goes to test data
     
-    xray_train_folder = os.path.join(xray_output_folder, 'train')                                                   #>> Define the 3 subfolder paths for the splitted data
-    xray_validation_folder = os.path.join(xray_output_folder, 'validation')
-    xray_test_folder = os.path.join(xray_output_folder, 'test')                                             
-    mask_train_folder = os.path.join(mask_output_folder, 'train')                                                   #>> #>> Define the 3 subfolder paths for the splitted data
-    mask_validation_folder = os.path.join(mask_output_folder, 'validation')
-    mask_test_folder = os.path.join(mask_output_folder, 'test')
-
-    try:                                                                                                            #>> delete the xrays target folder before splitting data
-        shutil.rmtree(xray_output_folder)
-        print(f" ✅ Successfully deleted existing folder: {xray_output_folder}")
-    except FileNotFoundError:
-        print(f" ℹ️ Folder did not exist, no deletion needed: {xray_output_folder}")
-    except OSError as e:
-        print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
-        exit()
-
-    try:                                                                                                            #>> delete the masks target folder before splitting data
-        shutil.rmtree(mask_output_folder)
-        print(f" ✅ Successfully deleted existing folder: {mask_output_folder}")
-    except FileNotFoundError:
-        print(f" ℹ️ Folder did not exist, no deletion needed: {mask_output_folder}")
-    except OSError as e:
-        print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
-        exit()
-
-
-    os.makedirs(xray_train_folder, exist_ok=True)                                                                   #>> create the 3 subfolders for the splitted xray data
-    os.makedirs(xray_validation_folder, exist_ok=True)
-    os.makedirs(xray_test_folder, exist_ok=True)
-    os.makedirs(mask_train_folder, exist_ok=True)                                                                   #>> create the 3 subfolders for the splitted masks data
-    os.makedirs(mask_validation_folder, exist_ok=True)
-    os.makedirs(mask_test_folder, exist_ok=True)                                                
+    train_folder = os.path.join(output_folder, 'train')                                                        #>> Define the 3 subfolder paths for the splitted data
+    validation_folder = os.path.join(output_folder, 'validation')
+    test_folder = os.path.join(output_folder, 'test')                                             
     
+    try:                                                                                                            #>> delete the xrays target folder before splitting data
+        shutil.rmtree(output_folder)
+        print(f" ✅ Successfully deleted existing folder: {output_folder}")
+    except FileNotFoundError:
+        print(f" ℹ️ Folder did not exist, no deletion needed: {output_folder}")
+    except OSError as e:
+        print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
+        exit()
+
+    os.makedirs(train_folder, exist_ok=True)                                                                        #>> create the 3 subfolders for the splitted xray data
+    os.makedirs(validation_folder, exist_ok=True)
+    os.makedirs(test_folder, exist_ok=True)
+
     try:
         print(f"--- splitting in training set: {len(train_files)} files ({split_factor['train'] * 100}%) \
         validation set: {len(validation_files)} files ({split_factor['validation'] * 100}%)     \
         test set: {len(test_files)} files ({split_factor['test'] * 100}%)")
         for filename in train_files:
-            shutil.copy(os.path.join(xray_input_folder, filename), os.path.join(xray_train_folder, filename))       #>> Copy the 3 train file sets to their respective new folders
-            shutil.copy(os.path.join(mask_input_folder, filename), os.path.join(mask_train_folder, filename))
-          
+            shutil.copy(os.path.join(input_folder, filename), os.path.join(train_folder, filename))                 #>> Copy the 3 train file sets to their respective new folders
+                      
         for filename in validation_files:            
-            shutil.copy(os.path.join(xray_input_folder, filename), os.path.join(xray_validation_folder, filename))  #>> Copy the 3 validation file sets to their respective new folders
-            shutil.copy(os.path.join(mask_input_folder, filename), os.path.join(mask_validation_folder, filename))                       
+            shutil.copy(os.path.join(input_folder, filename), os.path.join(validation_folder, filename))            #>> Copy the 3 validation file sets to their respective new folders                  
                            
         for filename in test_files:
-            shutil.copy(os.path.join(xray_input_folder, filename), os.path.join(xray_test_folder, filename))        #>> Copy the 3 test file sets to their respective new folders
-            shutil.copy(os.path.join(mask_input_folder, filename), os.path.join(mask_test_folder, filename))                                                                               
-  
+            shutil.copy(os.path.join(input_folder, filename), os.path.join(test_folder, filename))                  #>> Copy the 3 test file sets to their respective new folders
+       
         success1 = True
     except Exception as e:
         success1 = False
         print(f" ❌ Failure during file copy: {e}")
 
     if success1:
-        print(f" ✅ Success for synchronous splitting operation on folders: {xray_input_folder} \n {' '*57} {mask_input_folder} ")
-        print(f"  data stored in: {xray_output_folder} and: {mask_output_folder}")
+        print(f" ✅ Success for splitting operation on folder: {input_folder}\n{' '*31}data stored in: {output_folder}")
     else:
-        print(f" ❌ Failure! splitting data set of folders: {xray_input_folder} \n {' '*47} {mask_input_folder} ")
+        print(f" ❌ Failure! splitting data set of folder: {input_folder}")
     return(success1)
 
 
@@ -408,7 +384,98 @@ def blabla_images(input_folder, output_folder, how1):
         print(" ❌ Failure! flip operation: {how1} on folder: {input_folder} failed")
     return(success1)
 
+def dual_split_data(xray_input_folder, mask_input_folder, xray_output_folder, mask_output_folder, split_factor):
+    """
+    # this function takes all the numpy array files from input_folder splits them into training, validation and testing subfolders
+    # according to the factor "splitfactor"
+    # xray_input_folder= complete xray folder name from where to copy the data from
+    # mask_input_folder= complete xray folder name to which the data has to be copied
+    # xray_output_folder= complete masks folder name from where to copy the data from
+    # mask_output_folder= complete masks folder name to which the data has to be copied
+    # split_factor= 3 dictionary with the splitfactors for train, validata and test data
+    # success1= bool value, whether the function completed the task successful(True) 
+    #
+    # returns: success1
+    """
+    success1= False
+    all_xray_files = [f for f in os.listdir(xray_input_folder) if f.endswith('.npy')]                               #>> Get all the .npy files from the xray input_folder
+    if not all_xray_files:
+        print(f" ❌ No .npy files found in '{xray_input_folder}' Skipping data split.")
+        return (success1)
 
+    print(f"--- Starting data split operation for {len(all_xray_files)} files ---")    
+    random.shuffle(all_xray_files)                                                                                  #>> Shuffle the files to ensure a random distribution
+    
+    
+    total_files = len(all_xray_files)                                                                               #>> Calculate the number of total files for each split
+    train_count = int(total_files * split_factor['train'])                                                           #>> Calculate the number of training files
+    validation_count = int(total_files * split_factor['validation'])                                                 #>> Calculate the number of validation files
+    test_count = total_files - train_count - validation_count                                                       #>> remaining files go to the test set to avoid rounding errors  
+      
+    train_files = all_xray_files[:train_count]                                                                      #>> put the first train_count files to the train data
+    validation_files = all_xray_files[train_count:(train_count + validation_count)]
+    test_files = all_xray_files[train_count + validation_count:]                                                    #>> rest goes to test data
+    
+    xray_train_folder = os.path.join(xray_output_folder, 'train')                                                   #>> Define the 3 subfolder paths for the splitted data
+    xray_validation_folder = os.path.join(xray_output_folder, 'validation')
+    xray_test_folder = os.path.join(xray_output_folder, 'test')                                             
+    mask_train_folder = os.path.join(mask_output_folder, 'train')                                                   #>> #>> Define the 3 subfolder paths for the splitted data
+    mask_validation_folder = os.path.join(mask_output_folder, 'validation')
+    mask_test_folder = os.path.join(mask_output_folder, 'test')
+
+    try:                                                                                                            #>> delete the xrays target folder before splitting data
+        shutil.rmtree(xray_output_folder)
+        print(f" ✅ Successfully deleted existing folder: {xray_output_folder}")
+    except FileNotFoundError:
+        print(f" ℹ️ Folder did not exist, no deletion needed: {xray_output_folder}")
+    except OSError as e:
+        print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
+        exit()
+
+    try:                                                                                                            #>> delete the masks target folder before splitting data
+        shutil.rmtree(mask_output_folder)
+        print(f" ✅ Successfully deleted existing folder: {mask_output_folder}")
+    except FileNotFoundError:
+        print(f" ℹ️ Folder did not exist, no deletion needed: {mask_output_folder}")
+    except OSError as e:
+        print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
+        exit()
+
+
+    os.makedirs(xray_train_folder, exist_ok=True)                                                                   #>> create the 3 subfolders for the splitted xray data
+    os.makedirs(xray_validation_folder, exist_ok=True)
+    os.makedirs(xray_test_folder, exist_ok=True)
+    os.makedirs(mask_train_folder, exist_ok=True)                                                                   #>> create the 3 subfolders for the splitted masks data
+    os.makedirs(mask_validation_folder, exist_ok=True)
+    os.makedirs(mask_test_folder, exist_ok=True)                                                
+    
+    try:
+        print(f"--- splitting in training set: {len(train_files)} files ({split_factor['train'] * 100}%) \
+        validation set: {len(validation_files)} files ({split_factor['validation'] * 100}%)     \
+        test set: {len(test_files)} files ({split_factor['test'] * 100}%)")
+        for filename in train_files:
+            shutil.copy(os.path.join(xray_input_folder, filename), os.path.join(xray_train_folder, filename))       #>> Copy the 3 train file sets to their respective new folders
+            shutil.copy(os.path.join(mask_input_folder, filename), os.path.join(mask_train_folder, filename))
+          
+        for filename in validation_files:            
+            shutil.copy(os.path.join(xray_input_folder, filename), os.path.join(xray_validation_folder, filename))  #>> Copy the 3 validation file sets to their respective new folders
+            shutil.copy(os.path.join(mask_input_folder, filename), os.path.join(mask_validation_folder, filename))                       
+                           
+        for filename in test_files:
+            shutil.copy(os.path.join(xray_input_folder, filename), os.path.join(xray_test_folder, filename))        #>> Copy the 3 test file sets to their respective new folders
+            shutil.copy(os.path.join(mask_input_folder, filename), os.path.join(mask_test_folder, filename))                                                                               
+  
+        success1 = True
+    except Exception as e:
+        success1 = False
+        print(f" ❌ Failure during file copy: {e}")
+
+    if success1:
+        print(f" ✅ Success for synchronous splitting operation on folders: {xray_input_folder} \n {' '*57} {mask_input_folder} ")
+        print(f"  data stored in: {xray_output_folder} and: {mask_output_folder}")
+    else:
+        print(f" ❌ Failure! splitting data set of folders: {xray_input_folder} \n {' '*47} {mask_input_folder} ")
+    return(success1)
 
 
 
