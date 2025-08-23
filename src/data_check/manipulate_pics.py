@@ -16,10 +16,8 @@
 #
 """
 import numpy as np
-import pandas as pd
 import os                                                                       #>> lib to interact with the OP-system, creating directories, listing files etc
 import cv2                                                                      #>> lib Reading/writing images, resizing, handling images as NumPy arrays
-import hashlib                                                                  #>> creating unique fingerprints of files
 import random                                                                   #>> for shuffling the data
 import shutil                                                                   #>> lib for higher-level file operations, copying and deleting entire directories etc
 
@@ -104,6 +102,50 @@ def resize_images(input_folder, output_folder, target_resolution):
             success1= False
             return(success1)
     print(" ✅ Resizing complete.")
+    return(success1)
+
+
+def maskcrop_images(input_folder_images, input_folder_masks, output_folder):
+    """
+    # crop all images in input_folder_images with their respective masks in input_folder_masks
+    # ATTENTION: from here onward the images are not visible anymore, they are just numpy arrays
+    # input_folder_images= complete folder name from where to take the images from
+    # input_folder_masks= complete folder name from where to take the masks from
+    # output_folder= complete folder name to which the cropped images has to be copied to
+    # success1= bool value, whether the function completed the task successful(True)
+    #
+    # returns: success1
+    """
+    success1= False
+    os.makedirs(output_folder, exist_ok=True)                                                               #>> create the output folder if it does not exist
+    image_files = [f for f in os.listdir(input_folder_images) if f.endswith(('.png', '.jpg', '.jpeg'))]     #>> read contained image files
+    if not image_files:                                                                                     #>> check if there are image files
+        print(f" ❌ Nothing to crop! No image files found in '{input_folder_images}'")
+    masks_files = [f for f in os.listdir(input_folder_masks) if f.endswith(('.png', '.jpg', '.jpeg'))]      #>> read contained image files
+    if not masks_files:                                                                                     #>> check if there are masks files
+        print(f" ❌ Nothing to crop! No masks files found in '{input_folder_masks}'")
+    if not len(image_files) == len(masks_files):                                                            #>> check if smae number of images and masks
+        print(f" ❌ The number of image and masks files differ! Images: {len(image_files)}    Masks: {len(masks_files)}")
+    if (not len(image_files) == len(masks_files)) and not image_files and not masks_files:
+        success1= False
+        return(success1)
+
+    print(f"--- start mask cropping images from: '{input_folder_images}' to >>> {output_folder}")
+    for filename in image_files:
+        try:
+            input_path = os.path.join(input_folder_images, filename)                                        #>> construct the paths
+            output_path = os.path.join(output_folder, filename) 
+
+            #img = cv2.imread(input_path)            
+            #normalized_img = img.astype(np.float32) / 255.0             #>> Convert to float and normalize by dividing by the max pixel value (255 for 8-bit images)
+            #np.save(output_path, normalized_img)                        #>> Save the former picture as a normalized NumPy array
+            
+            success1= True            
+        except Exception as e:
+            success1= False
+            print(f" ❌ Error mask cropping image {filename}: {e}")
+            exit()
+    print(" ✅ cropping with masks complete")
     return(success1)
 
 
@@ -238,7 +280,63 @@ def split_data(xray_input_folder, mask_input_folder, xray_output_folder, mask_ou
     return(success1)
 
 
-def augment_images(input_folder, output_folder, how1):
+def flip_images(input_folder, output_folder, how1):
+    """
+    # Creates an additional flipped images set from the cleaned originals, to provide "more" data for model training
+    # that helps to prevent overfitting
+    # it takes all immages in input_folder flips them according to the value in "how1" and stores them in the new given folder output_folder
+    # The value of how1 can be:
+    # "rotate":     for Rotation > teaches the model to recognize the lungs and infection regardless of the patient's exact orientation
+    # "flipping":   for Flipping > flipping horizontally helps the model understand that a left lung is the same as a right lung and that 
+    #                               disease patterns are often symmetrical
+    # "contrast":   for Changes Contrast > helps the model generalize to X-rays that may have been taken with different machine settings
+    # "brightness": for Changes in Brightness > helps the model generalize to X-rays that may have been taken with different machine settings
+    # "zooming":    for Zooming > teaches the model to focus on the lung area, even if it's slightly different in size or position 
+    #                               from one image to the next.
+    # "cropping":   for Cropping > teaches the model to focus on the lung area, even if it's slightly different in size or position 
+    #                               from one image to the next
+    # -------------------------------------------------------------------------------------------------------------------------------------------
+    # cropping as an augmentation technique: the goal is to create slightly different versions of the original image to make your
+    # model more robust. The crops are often applied randomly or with minor variations
+    # -------------------------------------------------------------------------------------------------------------------------------------------
+    # input_folder= complete folder name from where to copy the data from
+    # output_folder= complete folder name to which the data has to be copied
+    # 
+    # success1= bool value, whether the function completed the task successful(True) 
+    #
+    # returns: success1
+    """
+    success1= False
+    os.makedirs(output_folder, exist_ok=True)
+    files = [f for f in os.listdir(input_folder) if f.endswith('.npy')]
+    if not files:
+        print(f"❌ No .npy files found in '{input_folder}' Skipping flip images")
+        return False
+
+    print(f"--- flip images from: '{input_folder}' to >>> {output_folder}' ")
+    for filename in files:
+        try:
+            input_path = os.path.join(input_folder, filename)
+            output_path = os.path.join(output_folder, f"flipped_{filename}")
+
+            img_array = np.load(input_path)
+            flipped_img = cv2.flip(img_array, 1) # 1 for horizontal flip
+
+            np.save(output_path, flipped_img)
+            success1 = True
+        except Exception as e:
+            success1 = False
+            print(f"❌ Error flipping image {filename}: {e}")
+            exit()
+
+    if success1:
+        print(" ✅ flip operation: {how1} on folder: {input_folder} complete")
+    else:
+        print(" ❌ Failure! flip operation: {how1} on folder: {input_folder} failed")
+    return(success1)
+
+
+def blabla_images(input_folder, output_folder, how1):
     """
     # Create extra augmented images from the cleaned originals, to provide "more" data for model training
     # that helps to prevent overfitting
@@ -265,11 +363,43 @@ def augment_images(input_folder, output_folder, how1):
     # returns: success1
     """
     success1= False
-    print("XXXXXXXXXXXXXXXXX  augmentation function UNDER CONSTRUCTION XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX")
+    os.makedirs(output_folder, exist_ok=True)
+    files = [f for f in os.listdir(input_folder) if f.endswith('.npy')]
+    if not files:
+        print(f"❌ No .npy files found in '{input_folder}' Skipping flip images")
+        return False
+
+    print(f"--- flip images from: '{input_folder}' to >>> {output_folder}' ")
+    for filename in files:
+        try:
+            input_path = os.path.join(input_folder, filename)
+            output_path = os.path.join(output_folder, f"flipped_{filename}")
+
+            img_array = np.load(input_path)
+            flipped_img = cv2.flip(img_array, 1) # 1 for horizontal flip
+
+            np.save(output_path, flipped_img)
+            success1 = True
+        except Exception as e:
+            success1 = False
+            print(f"❌ Error flipping image {filename}: {e}")
+            exit()
 
     if success1:
-        print(" ✅ augmentation operation: {how1} on folder: {input_folder} complete")
+        print(" ✅ flip operation: {how1} on folder: {input_folder} complete")
     else:
-        print(" ❌ Failure! augmentation operation: {how1} on folder: {input_folder} failed")
-
+        print(" ❌ Failure! flip operation: {how1} on folder: {input_folder} failed")
     return(success1)
+
+
+
+
+
+
+
+
+
+
+
+
+
