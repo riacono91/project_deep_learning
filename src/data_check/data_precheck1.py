@@ -49,15 +49,13 @@ def check_coherence(xray_folder, masks_folder, metadata_df):
     metadata_count = len(metadata_df)
 
     print(f"--- starting Coherence Check for metadata entries")
-    print(f"X-ray images found: {len(xray_files)}")
-    print(f"Mask images found:  {len(mask_files)}")
-    print(f"Metadata entries:   {metadata_count}")
+    print(f" X-ray images found: {len(xray_files)}   Mask images found:  {len(mask_files)} Metadata entries:   {metadata_count}")
 
     if len(xray_files) == len(mask_files) and len(xray_files) == metadata_count:
-        print("✅ Data coherence check passed! All counts are consistent.")
+        print(f" ✅ Data coherence check passed! All counts are consistent.")
         success1= True
     else:
-        print("❌ Data coherence check failed! Counts do not match")
+        print(f" ❌ Data coherence check failed! Counts do not match")
     return(success1)
 
 def check_pixels_blackwhite(folder_path):
@@ -85,11 +83,11 @@ def check_pixels_blackwhite(folder_path):
             inconsistent_masks.append(file_name)
 
     if inconsistent_masks:
-        print(" ❌ Attention: this files have pixel values other than black&white:")
+        print(f" ❌ Attention: this files have pixel values other than black&white:")
         for mask in inconsistent_masks:
             print(f"  - {mask}")
     else:
-        print("✅ pixel check passed! All tested files contain only black and white pixels.")
+        print(f" ✅ pixel check passed! All tested files contain only black and white pixels.")
         success1= True
     return(success1, inconsistent_masks)
 
@@ -146,10 +144,10 @@ def check_duplicates(folder_path):
         else:
             hashes[file_hash] = filename
     if not duplicates:
-        print("✅ No duplicate files found.")
+        print(" ✅ No duplicate files found.")
         success1= True
     else:
-        print(f"❌ Attention! {len(duplicates)} duplicate sets found.")
+        print(f" ❌ Attention! {len(duplicates)} duplicate sets found.")
     return (success1, duplicates)
 
 def delete_duplicates_on_folders(duplicates_dict, xray_folder, masks_folder, metadata_df, meta_column_name):
@@ -242,6 +240,6 @@ def copy_non_duplicates(duplicates_dict, data_name1, IN_folder, OUT_folder):
         print(f" ✅ all: {len(non_duplicate_files)} files successfully copied")
         success1= True
     else:
-        print(f"❌ file copy went wrong! from {len(non_duplicate_files)} only {copied_files} have been copied\n")
+        print(f" ❌ file copy went wrong! from {len(non_duplicate_files)} only {copied_files} have been copied\n")
     return (success1, non_duplicate_files)
 
