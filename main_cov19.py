@@ -74,19 +74,19 @@ metadata_files = ["COVID.metadata.xlsx", "Lung_Opacity.metadata.xlsx", "Normal.m
 meta_column_name= "FILE NAME"                                                       #>> exact name of the column in metadata files where the pic name is stored
 base_path_preprocessed = r"./data_min/processed/1PreProc"                           #>> path node to the PREprocessed data 
 base_path_resized = r"./data_min/processed/2resized"                                #>> path node to the resized picture data
-base_path_cropped = r"./data_min/processed/3cropped"                                #>> path node to the resized picture data
+base_path_cropped = r"./data_min/processed/3maskcropped"                            #>> path node to the resized picture data
 base_path_normalized= r"./data_min/processed/4normalized"                           #>> path node to the normalized picture data 
 base_path_split= r"./data_min/processed/5split"                                     #>> path node to the splitted picture data 
 base_path_augmented= r"./data_min/processed/6augmented"                             #>> path node to the created augmented picture data
 
 # select_section: select the modules of data preprocessing that shall be executed ---------------------------------------------------------
 reload_data= False                                                                  #>> switches the data reload from kaggle on=True or off=False
-do_data_precheck= True                                                             #>> switches the data pre check on=True or off=False
-check_duplicates1= True                                                            #>> switches the duplicates check on=True or off
-resize_resolution= True                                                            #>> switches the picture resolution resize function on=True or off
+do_data_precheck= False                                                             #>> switches the data pre check on=True or off=False
+check_duplicates1= False                                                            #>> switches the duplicates check on=True or off
+resize_resolution= False                                                            #>> switches the picture resolution resize function on=True or off
 crop_masks= True                                                                   #>> switches crop images with their masks function on=True or off
-normalize_pics= True                                                               #>> switches the xray normalization function on=True or off
-split_pics= True                                                                    #>> switches the data split function on=True or off
+normalize_pics= False                                                               #>> switches the xray normalization function on=True or off
+split_pics= False                                                                    #>> switches the data split function on=True or off
 augment_pics= False                                                                 #>> switches the augmentation of the images on=True or off
 
 # define base variables
@@ -248,7 +248,7 @@ if crop_masks:                                                                  
         masks_folder_resized = os.path.join(base_path_resized, category, pic_subf_masks)
         xray_folder_cropped = os.path.join(base_path_cropped, category, pic_subf_xrays)                                     #>> construct the paths to processed pics
         
-        success_crop_xrays[mm]= maskcrop_images(xray_folder_resized, masks_folder_resized, xray_folder_cropped)            #>> normalize the xrays to numpy arrays
+        success_crop_xrays[mm]= maskcrop_images(xray_folder_resized, masks_folder_resized, xray_folder_cropped, True)       #>> normalize the xrays to numpy arrays
         
         # here the new code
         # shutil.copytree(xray_folder_resized, xray_folder_normalized, dirs_exist_ok=True)                                  #>> copy the real xrays as well in the new folder
