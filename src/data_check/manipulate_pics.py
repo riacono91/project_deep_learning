@@ -105,13 +105,14 @@ def resize_images(input_folder, output_folder, target_resolution):
     return(success1)
 
 
-def maskcrop_images(input_folder_images, input_folder_masks, output_folder):
+def maskcrop_images(input_folder_images, input_folder_masks, output_folder, save_PNG):
     """
     # crop all images in input_folder_images with their respective masks in input_folder_masks
     # ATTENTION: from here onward the images are not visible anymore, they are just numpy arrays
     # input_folder_images= complete folder name from where to take the images from
     # input_folder_masks= complete folder name from where to take the masks from
     # output_folder= complete folder name to which the cropped images has to be copied to
+    # save_PNG= boolean flag whether additionally to the created cropped numpy files the visible PNG shall be created
     # success1= bool value, whether the function completed the task successful(True)
     #
     # returns: success1
@@ -126,24 +127,40 @@ def maskcrop_images(input_folder_images, input_folder_masks, output_folder):
         print(f" ❌ Nothing to crop! No masks files found in '{input_folder_masks}'")
     if not len(image_files) == len(masks_files):                                                            #>> check if smae number of images and masks
         print(f" ❌ The number of image and masks files differ! Images: {len(image_files)}    Masks: {len(masks_files)}")
+    # if not os.path.exists(mask_path):
     if (not len(image_files) == len(masks_files)) and not image_files and not masks_files:
         success1= False
         return(success1)
 
     print(f"--- start mask cropping images from: '{input_folder_images}' to >>> {output_folder}")
-    for filename in image_files:
-        try:
-            input_path = os.path.join(input_folder_images, filename)                                        #>> construct the paths
-            output_path = os.path.join(output_folder, filename) 
+    for filename in image_files:                                                                            #>> for all files in folder
+        image_path = os.path.join(input_folder_images, filename)                                            #>> construct the complete image input path
+        mask_path= os.path.join(input_folder_masks, filename)                                               #>> construct the complete mask input path
+        #output_path = os.path.join(output_folder, filename)                                                 #>> construct the complete image output path
 
-            #img = cv2.imread(input_path)            
-            #normalized_img = img.astype(np.float32) / 255.0             #>> Convert to float and normalize by dividing by the max pixel value (255 for 8-bit images)
-            #np.save(output_path, normalized_img)                        #>> Save the former picture as a normalized NumPy array
+        try:
+            xray_img = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)                                         #>> read the image and mask file as gray scale
+            mask_img = cv2.imread(mask_path, cv2.IMREAD_GRAYSCALE)
+
+            masked_img = cv2.bitwise_and(xray_img, xray_img, mask=mask_img)                                 #>> combine the image with its mask
+
+            coords = cv2.findNonZero(mask_img)                                                              #>> Find the bounding line of the lung region
+            x, y, w, h = cv2.boundingRect(coords)                                                           #>> create the smallest possible enclosing box for this bounding line            
+            
+            cropped_img = masked_img[y:y+h, x:x+w]                                                          #>> Crop the image and keep inside the box ONLY
+
+            output_filepath = os.path.join(output_folder, filename.split('.')[0] + '.npy')                  #>> construct the complete image output path
+            np.save(output_filepath, cropped_img)                                                           #>> Save the cropped image as a NumPy array
+
+            if save_PNG:                                                                                        #>> if the visible PNG shall be stored as well
+                output_png_filepath = os.path.join(output_folder, filename.split('.')[0] + '.png')
+                cv2.imwrite(output_png_filepath, cropped_img)
             
             success1= True            
         except Exception as e:
             success1= False
-            print(f" ❌ Error mask cropping image {filename}: {e}")
+            print(f" ❌ Error mask cropping the image {filename}: {e}")
+            success1= False
             exit()
     print(" ✅ cropping with masks complete")
     return(success1)
