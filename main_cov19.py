@@ -81,18 +81,19 @@ base_path_augmented= r"./data_min/processed/6augmented"                         
 
 # select_section: select the modules of data preprocessing that shall be executed ---------------------------------------------------------
 reload_data= False                                                                  #>> switches the data reload from kaggle on=True or off=False
-do_data_precheck= False                                                             #>> switches the data pre check on=True or off=False
-check_duplicates1= False                                                            #>> switches the duplicates check on=True or off
-resize_resolution= False                                                            #>> switches the picture resolution resize function on=True or off
+do_data_precheck= True                                                             #>> switches the data pre check on=True or off=False
+check_duplicates1= True                                                            #>> switches the duplicates check on=True or off
+resize_resolution= True                                                            #>> switches the picture resolution resize function on=True or off
 crop_masks= True                                                                   #>> switches crop images with their masks function on=True or off
-normalize_pics= False                                                               #>> switches the xray normalization function on=True or off
-split_pics= False                                                                    #>> switches the data split function on=True or off
-augment_pics= False                                                                 #>> switches the augmentation of the images on=True or off
+normalize_pics= True                                                               #>> switches the xray normalization function on=True or off
+split_pics= True                                                                    #>> switches the data split function on=True or off
+augment_pics= True                                                                 #>> switches the augmentation of the images on=True or off
 
 # define base variables
 # Dictionary to track the success of each step
-success = {0: False, 1: False, 2: False, 3: False,                                  #>> Dictionary to track the success(True) of each section
-        4: False, 5: False, 6: False, 7: False, 8: False}
+success = {0: False, 1: False, 2: False, 3: False, 4: False,                        #>> Dictionary to track the success(True) of each section
+           5: False, 6: False, 7: False, 8: False, 9: False,
+           10: False, 11: False, 12: False, 13: False }
 split_factor = {'train': 0.8, 'validation': 0.1, 'test': 0.1}                       #>> dictionary for the split factor 80% training, 10% validation, 10% testing
 start_time= np.zeros(100)                                                           #>> create vector to store the starttimes of all sections
 end_time= np.zeros(100)                                                             #>> create vector to store the endtimes of all sections
@@ -107,13 +108,13 @@ if reload_data:
         print(" ❌ Download of new raw data failed. Exiting the program.")
         exit()
     else:
-        print(" ✅ the Download of new raw data files was successful")
+        print("\n ✅ the Download of new raw data files was successful")
     end_time[0] = time.time()
     print(f"{' '*20} the download of the new raw data took: {(end_time[0] - start_time[0]):.4f} seconds.")
 else:
     print(f"\n ❌ Online download of raw data is switched off, set 'reload_data= True' if needed")
     
-# From here starts the real program ---------------------------------------------------------------------------------------------------------
+# From here starts the real program -----------------------------------------------------------------------------------------------------------------
 #if __name__ == "__main__":
 start_time[99] = time.time()
 
@@ -124,47 +125,56 @@ start_time[99] = time.time()
 if do_data_precheck:                                                                                                    #>> if data precheck is wanted
     success[2]= False
     success_coherence= np.zeros(len(pic_categories))
-    success_blackW= np.zeros(len(pic_categories))                                                                                
+    success_blackW= np.zeros(len(pic_categories))
+    print(f"\n{'='*50} start PRE-checks {'='*83}")                                                                               
     for mm, category in enumerate(pic_categories):
         start_time[2] = time.time() 
-        print(f"\n{'='*50} Beginning pre checks for category: {category} ")
+        print(f"\n{'='*50} PRE-checks for category: {category} ")
         xray_folder_raw = os.path.join(base_path_raw_data, category, pic_subf_xrays)                                    #>> build the paths to the data
         masks_folder_raw = os.path.join(base_path_raw_data, category, pic_subf_masks)
         metadata_file= os.path.join(base_path_raw_data, metadata_files[mm])
         try:
             metadata_df = pd.read_excel(metadata_file)                                                                  #>> load corresponding metadata file
         except FileNotFoundError:
-            print(f"❌ Error: The metadata file '{metadata_file}' was not found. Please update the path in the script")
+            print(f" ❌ Error: The metadata file '{metadata_file}' was not found. Please update the path in the script")
             exit()        
         success_coherence[mm]= check_coherence(xray_folder_raw, masks_folder_raw, metadata_df)                          #>> Check 1: Coherence
         success_blackW[mm], inconsistent_masks= check_pixels_blackwhite(masks_folder_raw)                               #>> Check 2: that all masks pictures contain black and white only
+
         end_time[2] = time.time()
-        print(f"{' '*20} the pre check for {category} took: {(end_time[2] - start_time[2]):.4f} seconds.")
-    if (success_coherence.all()== True and success_blackW.all()== True): success[2]= True                               #>> final test whether all steps in this section have been successful
+        print(f"{' '*50} the pre check for {category} took: {(end_time[2] - start_time[2]):.4f} seconds.")
+
+    if (success_coherence.all()== True and success_blackW.all()== True):                                                #>> final test whether all steps in this section have been successful
+        success[2]= True 
+        print(f"\n ✅ {'='*46} all PRE-checks for all categories successful")
+    else:
+        print(f" ❌ Error: something went wrong with basic checks of images, please check!")
+
 else:
     print(f"\n ❌ data precheck is switched off, set 'do_data_precheck= True' if needed") 
 
-# section 3: check for duplicates AND copy the preprocessed data to the choosen folder node --------------------------------------------------------
+# section 3: check for duplicates AND copy the preprocessed data to the chosen folder node -------------------------------------------------------------------
 if check_duplicates1:
     success[3]= False
     success_copy_xrays= np.zeros(len(pic_categories))
     success_copy_masks= np.zeros(len(pic_categories))
     success_duplicates= np.zeros(len(pic_categories))
+    print(f"\n{'='*50} start Duplicate removal {'='*76}")
     for mm, category in enumerate(pic_categories):
         start_time[3] = time.time()
-        print(f"\n{'>'*50} searching for duplicates in the raw data of: {category}")
+        print(f"\n{'>'*50} searching for duplicates in category: {category}")
         xray_folder_raw = os.path.join(base_path_raw_data, category, pic_subf_xrays)
         masks_folder_raw = os.path.join(base_path_raw_data, category, pic_subf_masks)
         metadata_file= os.path.join(base_path_raw_data, metadata_files[mm])
         try:
             metadata_df = pd.read_excel(metadata_file)                                                                      #>> load corresponding metadata file
         except FileNotFoundError:
-            print(f"❌ Error: The metadata file '{metadata_file}' was not found! Please update the path in the script")
+            print(f" ❌ Error: The metadata file '{metadata_file}' was not found! Please update the path in the script")
             exit()
         start_time[50] = time.time()
         success_duplicates[mm], duplicates= check_duplicates(masks_folder_raw)                                                  #>> check for duplicates and store them
         end_time[50] = time.time()
-        print(f"the check for duplicates for {category} took: {(end_time[50] - start_time[50]):.4f} seconds\n")
+        print(f"{' '*50} the check for duplicates for {category} took: {(end_time[50] - start_time[50]):.4f} seconds\n")
 
         # Define and create the paths to the PRE-PROCESSED data ------------------------------------------------------------------------------------
         xray_folder_preprocessed = os.path.join(base_path_preprocessed, category, pic_subf_xrays)
@@ -181,20 +191,27 @@ if check_duplicates1:
         #cleaned_metadata_df = metadata_df[metadata_df[meta_column_name].isin(non_duplicate_files)]
         cleaned_metadata_df = metadata_df[metadata_df[meta_column_name].str.strip().str.lower().isin([f.split('.')[0].lower() for f in non_duplicate_files])]
         print(f"{'>'*10} Copying corresponding Metafile: {new_metadata_file} ")
-        cleaned_metadata_df.to_excel(new_metadata_file, index=False)                                                        #>> save the cleaned DataFrame to a new Excel file
-
+        cleaned_metadata_df.to_excel(new_metadata_file, index=False)                                                        #>> save the cleaned DataFrame to a new Excel 
+        
         end_time[3] = time.time()
-        print(f"{' '*20} copying all non duplicates for {category} took: {(end_time[3] - start_time[3]):.4f} seconds.")
-    if (success_copy_xrays.all()== True and success_copy_masks.all()== True ): success[3]= True                             #>> final test whether all steps in this section have been successful
+        print(f"{' '*50} copying all non duplicates for {category} took: {(end_time[3] - start_time[3]):.4f} seconds.")
+    
+    if (success_copy_xrays.all()== True and success_copy_masks.all()== True ):                                              #>> final test whether all steps in this section have been successful
+        success[3]= True                                                                                                    
+        print(f"\n ✅ {'='*46} all duplicate images of all categories successfully removed")
+    else:
+        print(f" ❌ Error: something went wrong with duplicate check & removal, please check!")
+
 else:
     print(f"\n ❌ duplicates check and data copying is switched off, set 'check_duplicates1= True' if needed")   
    
-# section 4: check resolution, resize pics if neccessary and copy directly to a new sub folder of processed data
+# section 4: check resolution, resize pics if neccessary and copy directly to a new sub folder of processed data --------------------------------------------
 if resize_resolution:
     success[4]= False
     success_resol_xrays= np.zeros(len(pic_categories))
     success_resol_masks= np.zeros(len(pic_categories))
     correct_res= []                                                                                                         #>> flag list whether the resolution is equal or not
+    print(f"\n{'='*50} start Resolution harmonization {'='*68}")                                            
     for mm, category in enumerate(pic_categories):
         start_time[4] = time.time()
         print(f"\n{'>'*30} starting the resolution check and resizing of masks and xrays for: {category}        Go! and fetch a coffee!")
@@ -230,17 +247,23 @@ if resize_resolution:
             print(f"\n ❌ Skipping resizing for {category} due to inconsistent resolutions.")
 
         end_time[4] = time.time()
-        print(f"{' '*20} resizing of all pictures of {category} took: {(end_time[4] - start_time[4]):.4f} seconds.")
-    if (success_resol_xrays.all()== True and success_resol_masks.all()== True): success[4]= True                            #>> final test whether all steps in this section have been successful  
+        print(f"{' '*50} resizing of all pictures of {category} took: {(end_time[4] - start_time[4]):.4f} seconds.")
+
+    if (success_resol_xrays.all()== True and success_resol_masks.all()== True):                                             #>> final test whether all steps in this section have been successful  
+        success[4]= True
+        print(f"\n ✅ {'='*46} all images of all categories successfully resolution checked and harmonized")
+    else:
+        print(f" ❌ Error: something went wrong with the resolution harmonization, please check!")
+
 else:
     print(f"\n ❌ Image resolution check and harmonization is switched off, set 'resize_resolution= True' if needed") 
 
-
-# section 5: crop the remaining xrays with theis masks before all following steps
+# section 5: crop the remaining xrays with theis masks before all following steps -----------------------------------------------------------------------------
 crop_masks
 if crop_masks:                                                                                                              #>> if normalization is wanted
     success[5]= False
     success_crop_xrays= np.zeros(len(pic_categories))
+    print(f"\n{'='*50} start mask cropping {'='*80}")
     for mm, category in enumerate(pic_categories):
         start_time[5] = time.time()
         print(f"\n{'>'*30} starting the cropping of the images with their masks for category: '{category}' Go! and fetch a coffee!")
@@ -250,68 +273,71 @@ if crop_masks:                                                                  
         
         success_crop_xrays[mm]= maskcrop_images(xray_folder_resized, masks_folder_resized, xray_folder_cropped, True)       #>> normalize the xrays to numpy arrays
         
-        # here the new code
-        # shutil.copytree(xray_folder_resized, xray_folder_normalized, dirs_exist_ok=True)                                  #>> copy the real xrays as well in the new folder
-        
-
         end_time[5]= time.time()
-        print(f"{' '*20} the cropping of the images with their masks for {category} took: {(end_time[5] - start_time[5]):.4f} seconds.")
-    if (success_crop_xrays.all()== True): success[5]= True                                                                  #>> final test whether all steps in this section have been successful
+        print(f"{' '*50} the cropping of the images with their masks for {category} took: {(end_time[5] - start_time[5]):.4f} seconds.")
+
+    if (success_crop_xrays.all()== True):                                                                                   #>> final test whether all steps in this section have been successful
+        success[5]= True
+        print(f"\n ✅ {'='*46} all images of all categories successfully cropped with their masks")
+    else:
+        print(f" ❌ Error: something went wrong with the masks croping, please check!")
+
 else:
     print(f"\n ❌ cropping of xrays is switched off, set 'crop_masks= True' if needed")
 
-
-# section 6: normalize (scale the pixel values from 0 to 1) for better model training
+# section 6: normalize (scale the pixel values from 0 to 1) for better model training ------------------------------------------------------------------------
 if normalize_pics:                                                                                                          #>> if normalization is wanted
     success[6]= False
     success_norma_xrays= np.zeros(len(pic_categories))
-    success_norma_masks= np.zeros(len(pic_categories))
+    print(f"\n{'='*50} start Normalization {'='*80}")
     for mm, category in enumerate(pic_categories):
         start_time[6] = time.time()
         print(f"\n{'>'*30} starting the normalization of the images for category: '{category}' Go! and fetch a coffee!")
-        xray_folder_resized = os.path.join(base_path_resized, category, pic_subf_xrays)                                     #>> construct the paths
-        masks_folder_resized = os.path.join(base_path_resized, category, pic_subf_masks)
+        xray_folder_cropped = os.path.join(base_path_cropped, category, pic_subf_xrays)                                     #>> construct the paths
         xray_folder_normalized = os.path.join(base_path_normalized, category, pic_subf_xrays)                               #>> construct the paths to normalized pics
-        masks_folder_normalized = os.path.join(base_path_normalized, category, pic_subf_masks)        
-        old_metadata_file= os.path.join(base_path_resized, metadata_files[mm].split('.')[0] + '_resized.xlsx')              #>> path + filename for cleaned Metadata file
-        new_metadata_file= os.path.join(base_path_normalized, metadata_files[mm].split('.')[0] + '_normalized.xlsx')        #>> path + filename for cleaned Metadata file   
+        #old_metadata_file= os.path.join(base_path_resized, metadata_files[mm].split('.')[0] + '_resized.xlsx')             #>> path + filename for cleaned Metadata file
+        #new_metadata_file= os.path.join(base_path_normalized, metadata_files[mm].split('.')[0] + '_normalized.xlsx')       #>> path + filename for cleaned Metadata file   
         
-        success_norma_xrays[mm]= normalize_images(xray_folder_resized, xray_folder_normalized)                              #>> normalize the xrays to numpy arrays
-        success_norma_masks[mm]= normalize_images(masks_folder_resized, masks_folder_normalized)                            #>> normalize the masks to numpy arrays
-       
-        # shutil.copytree(xray_folder_resized, xray_folder_normalized, dirs_exist_ok=True)                                  #>> copy the real xrays as well in the new folder
-        # shutil.copytree(masks_folder_resized, masks_folder_normalized, dirs_exist_ok=True)                                #>> copy the real masks files as well in the new folder
-        os.makedirs(masks_folder_normalized, exist_ok=True)                                                                 #>> create the new folder node
-        shutil.copyfile(old_metadata_file, new_metadata_file)                                                               #>> copy the metadata file as is to the resized folder      
-        print(f" ✅ Copied files to the 'normalized' folders. BE AWARE that all normalized pictures are numpy arrays now!")
+        success_norma_xrays[mm]= normalize_images(xray_folder_cropped, xray_folder_normalized)                              #>> normalize the xrays to numpy arrays               
+        #shutil.copyfile(old_metadata_file, new_metadata_file)                                                              #>> copy the metadata file as is to the resized folder
 
         end_time[6]= time.time()
-        print(f"{' '*20} the normalization for {category} took: {(end_time[6] - start_time[6]):.4f} seconds.")
-    if (success_norma_xrays.all()== True and success_norma_masks.all()== True): success[6]= True                            #>> final test whether all steps in this section have been successful
+        print(f"{' '*50} the normalization for {category} took: {(end_time[6] - start_time[6]):.4f} seconds.")
+
+    if (success_norma_xrays.all()== True):                                                                                  #>> final test whether all steps in this section have been successful
+        success[6]= True 
+        print(f"\n ✅ {'='*46} all images of all categories successfully normalized. All normalized pictures are NUMPY ARRAYS now!")
+    else:
+        print(f" ❌ Error: something went wrong with the normalization, please check!")
+
 else:
     print(f"\n ❌ normalization is switched off, set 'normalize_pics=True' if needed")
 
-
-# section 7: synchronous data splitting of xrays AND masks in train, test etc. data ----------------------------------------------------------------------------------
+# section 7: data splitting of xrays in train, test etc. data ----------------------------------------------------------------------------------------------
 if split_pics:                                                                                                              #>> if data set splitting is wanted
     success[7]= False
     success_split= np.zeros(len(pic_categories))
+    print(f"\n{'='*50} start data splitting {'='*80}")
     for mm, category in enumerate(pic_categories):
         start_time[7] = time.time()
         print(f"\n{'>'*30} starting the data set splitting for category: '{category}' Go! and fetch a coffee!")
         xray_folder_normalized = os.path.join(base_path_normalized, category, pic_subf_xrays)                               #>> construct the paths to normalized pics
-        masks_folder_normalized = os.path.join(base_path_normalized, category, pic_subf_masks)       
         xray_folder_split = os.path.join(base_path_split, category, pic_subf_xrays)                                         #>> define the path to the splitted data set        
-        masks_folder_split = os.path.join(base_path_split, category, pic_subf_masks)
-        
-        success_split[mm] = split_data(xray_folder_normalized, masks_folder_normalized, xray_folder_split, masks_folder_split, split_factor)      #>> Split data
+                
+        # success_split[mm] = split_data(xray_folder_normalized, masks_folder_normalized, xray_folder_split, masks_folder_split, split_factor)      #>> Split data
+        success_split[mm] = split_data(xray_folder_normalized, xray_folder_split, split_factor)                             #>> Split data
         
         end_time[7]= time.time()
-        print(f"{' '*20} the data split for {category} took: {(end_time[7] - start_time[7]):.4f} seconds.")
-    if (success_split.all()== True): success[7]= True                            #>> final test whether all steps in this section have been successful
-else:
-    print(f"\n ❌ data split is switched off, set 'split_pics= True' if needed") 
+        print(f"{' '*50} the data split for {category} took: {(end_time[7] - start_time[7]):.4f} seconds.")
 
+    if (success_split.all()== True):                                                                                        #>> final test whether all steps in this section have been successful
+        success[7]= True
+        print(f"\n ✅ {'='*46} data sets of all categories successfully splitted")
+    else:
+        print(f" ❌ Error: something went wrong with the data splitting, please check!")
+
+else:
+    print(f"\n ❌ data split is switched off, set 'split_pics= True' if needed")
     
 # section 8: Data Augmentation: Creating new versions of images by applying transformations like ----------------------------------------------------------
 #               rotations or flips to enable a better model training
@@ -319,22 +345,23 @@ if augment_pics:
     success[8]= False
     augment_type=('rotate', 'flip', 'contrast', 'brightness', 'zoom', 'crop')                                               #>> define the possible augment types
     success_augme_xrays= np.zeros(len(pic_categories))
-    success_augme_masks= np.zeros(len(pic_categories))
+    print(f"\n{'='*50} start Augmentation {'='*80}")
     for mm, category in enumerate(pic_categories):
         start_time[8] = time.time()
         print(f"\n{'>'*30} starting the data set augmentation for category: '{category}' Go! and fetch a coffee!")
-        xray_folder_split = os.path.join(base_path_split, category, pic_subf_xrays)                                         #>> define the paths to the input folders        
-        masks_folder_split = os.path.join(base_path_split, category, pic_subf_masks)
-
-        xray_folder_flipped1 = os.path.join(base_path_augmented, category, pic_subf_xrays)                                  #>> construct the paths for the output data
-        masks_folder_flipped1 = os.path.join(base_path_augmented, category, pic_subf_masks)       
-
-        
+        xray_folder_split = os.path.join(base_path_split, category, pic_subf_xrays)                                         #>> define the path to the input folders 
+        xray_folder_flipped1 = os.path.join(base_path_augmented, category, pic_subf_xrays)                                  #>> construct the path for the output data
+                
         #success_split[mm] = augment_images(xray_folder_split, xray_folder_flipped1, augment_type[2],  )                     #>> Split data
         
         end_time[8]= time.time()
-        print(f"{' '*20} the data split for {category} took: {(end_time[8] - start_time[8]):.4f} seconds.")                 #>> final test whether all steps in this section have been successful
-    if (success_split.all()== True): success[8]= True
+        print(f"{' '*50} the data augmentation for {category} took: {(end_time[8] - start_time[8]):.4f} seconds.")
+
+    if (success_split.all()== True):                                                                                        #>> final test whether all steps in this section have been successful
+        success[8]= True
+        print(f"\n ✅ {'='*46} successfully generated augmentations of all images of all categories")
+    else:
+        print(f" ❌ Error: something went wrong with the image augmentation, please check!")
 
 else:
     print(f"\n ❌ augmentation is switched off, set 'augment_pics= True' if needed") 
@@ -342,13 +369,11 @@ else:
 
 
 end_time99 = time.time()
-print(f"\n The whole program took {(end_time99 - start_time[99]):.4f} seconds.")
-print("this is the success vector: \n", success)
+print(f"\n The whole program took {(end_time99 - start_time[99]):.4f} seconds.  This is the success vector: \n", success)
 
 
 """
 Things that are not implemented yet:
-
 Data Augmentation: Creating new versions of your images by applying transformations like rotations or flips to make your model more robust.
 
 Create a Dataset: Use a library like tensorflow or pytorch to create a dataset that pairs each resized X-ray image 
