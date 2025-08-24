@@ -151,7 +151,7 @@ def maskcrop_images(input_folder_images, input_folder_masks, output_folder, save
             output_filepath = os.path.join(output_folder, filename.split('.')[0] + '.npy')                  #>> construct the complete image output path
             np.save(output_filepath, cropped_img)                                                           #>> Save the cropped image as a NumPy array
 
-            if save_PNG:                                                                                        #>> if the visible PNG shall be stored as well
+            if save_PNG:                                                                                    #>> if the visible PNG shall be stored as well
                 output_png_filepath = os.path.join(output_folder, filename.split('.')[0] + '.png')
                 cv2.imwrite(output_png_filepath, cropped_img)
             
@@ -165,19 +165,20 @@ def maskcrop_images(input_folder_images, input_folder_masks, output_folder, save
     return(success1)
 
 
-def normalize_images(input_folder, output_folder):
+def normalize_images(input_folder, output_folder, save_PNG):
     """
     # Normalizes the pixel values of images in a folder to a range of 0 to 1
     # ATTENTION: from here onward the images are not visible anymore, they are just numpy arrays
     # input_folder= complete folder name from where to copy the data from
     # output_folder= complete folder name to which the data has to be copied
+    # save_PNG= boolean flag whether additionally to the created numpy files the visible PNG shall be created
     # success1= bool value, whether the function completed the task successful(True)
     #
     # returns: the success1 bool flag True if everything worked fine
     """
     success1= False
     os.makedirs(output_folder, exist_ok=True)
-    files = [f for f in os.listdir(input_folder) if f.endswith(('.png', '.jpg', '.jpeg'))]
+    files = [f for f in os.listdir(input_folder) if f.endswith(('.npy'))]
     if not files:
         print(f" ❌ Nothing to normalize! No image files found in '{input_folder}'")
         success1= False
@@ -186,13 +187,17 @@ def normalize_images(input_folder, output_folder):
     print(f"--- start normalizing images from: '{input_folder}' to >>> {output_folder}")
     for filename in files:
         try:
-            input_path = os.path.join(input_folder, filename)           #>> construct the paths
-            output_path = os.path.join(output_folder, filename) 
+            input_path = os.path.join(input_folder, filename)                   #>> construct the input file path
+            img = np.load(input_path)                                           #>> read the NUMPY ARRAY after masksplit_images !!!            
+            normalized_img = img.astype(np.float32) / 255.0                     #>> Convert to float and normalize by dividing by the max pixel value (255 for 8-bit images)
+            base_filename= filename.split('.')[0]                               #>> extract the base name without any extensionm
+            output_npy_path = os.path.join(output_folder, f"{base_filename}.npy")    #>> construct the output numpy file name WITH complete path
+            np.save(output_npy_path, normalized_img)                            #>> Save the former picture as a normalized NumPy array
 
-            img = cv2.imread(input_path)            
-            normalized_img = img.astype(np.float32) / 255.0             #>> Convert to float and normalize by dividing by the max pixel value (255 for 8-bit images)
-            np.save(output_path, normalized_img)                        #>> Save the former picture as a normalized NumPy array
-            #cv2.imwrite(output_path, normalized_img * 255)              #>> Save the original image back that anihilates the normalization
+            if save_PNG:                                                        #>> if the normalized image shall be additionally saved as PNG
+                output_png_filepath = os.path.join(output_folder, f"{base_filename}_normalized.png")     #>> construct the output PNG file name WITH complete path
+                PNG_to_save= (normalized_img * 255).astype(np.uint8)            #>> convert the normalized np array BACK to visible PNG
+                cv2.imwrite(output_png_filepath, PNG_to_save)                   #>> Save the normalized image back to PNG for visual control
             success1= True            
         except Exception as e:
             success1= False
@@ -273,12 +278,16 @@ def split_data(input_folder, output_folder, split_factor):
     return(success1)
 
 
-def flip_images(input_folder, output_folder, how1):
+def augment_images(input_folder, output_folder, how1, save_PNG):
     """
-    # Creates an additional flipped images set from the cleaned originals, to provide "more" data for model training
+    # Creates an additional augmented images set from the cleaned originals, to provide "more" data for model training
     # that helps to prevent overfitting
     # it takes all immages in input_folder flips them according to the value in "how1" and stores them in the new given folder output_folder
-    # The value of how1 can be:
+    # input_folder= complete xray folder name from where to copy the data from
+    # output_folder= complete masks folder name from where to copy the data from
+    # how1= keyword which augmentation of the list augment_type shall be applied
+    # save_PNG= boolean flag whether additionally to the created numpy files the visible PNG shall be created
+    # The value of augment_type can be:
     # "rotate":     for Rotation > teaches the model to recognize the lungs and infection regardless of the patient's exact orientation
     # "flipping":   for Flipping > flipping horizontally helps the model understand that a left lung is the same as a right lung and that 
     #                               disease patterns are often symmetrical
@@ -300,32 +309,56 @@ def flip_images(input_folder, output_folder, how1):
     # returns: success1
     """
     success1= False
+    augment_type={0: 'flip_hori', 1: 'flip_vert', 2: 'rotate_+10', 3: 'contrast', 4: 'brightness', 5: 'zoom', 6: 'crop'}     #>> define the possible augment types
     os.makedirs(output_folder, exist_ok=True)
     files = [f for f in os.listdir(input_folder) if f.endswith('.npy')]
     if not files:
-        print(f"❌ No .npy files found in '{input_folder}' Skipping flip images")
+        print(f" ❌ No .npy files found in '{input_folder}' Skipping this augmentation")
         return False
 
-    print(f"--- flip images from: '{input_folder}' to >>> {output_folder}' ")
+    print(f"--- starting to OFFLINE augment images by: {how1}      from:  {input_folder}\n{' '*58}to >>> {output_folder} ")
     for filename in files:
         try:
-            input_path = os.path.join(input_folder, filename)
-            output_path = os.path.join(output_folder, f"flipped_{filename}")
+            input_path = os.path.join(input_folder, filename)                                                   #>> build complete path
+            img_array = np.load(input_path)                                                                     #>> load the image
+            augmented_img = None
+            output_filename = None
 
-            img_array = np.load(input_path)
-            flipped_img = cv2.flip(img_array, 1) # 1 for horizontal flip
+            if how1.lower()== augment_type[0]:                                                                  #>> flip horizontal
+                augmented_img = cv2.flip(img_array, 1)  # 1 for horizontal flip
+                output_filename = f"{filename.split('.')[0]}_{augment_type[0]}" 
+            elif how1.lower()== augment_type[1]:                                                                #>> flip horizontal
+                augmented_img = cv2.flip(img_array, 0)  # 0 for vertical flip
+                output_filename = f"{filename}_{augment_type[1]}"
+            elif how1.lower()== augment_type[2]:                                                                #>> rotate +10°
+                angle= +10                                                                                      #>> angle how much to rotate, could be randomized
+                rows, cols = img_array.shape
+                M = cv2.getRotationMatrix2D(((cols - 1) / 2.0, (rows - 1) / 2.0), angle, 1)
+                augmented_img = cv2.warpAffine(img_array, M, (cols, rows))
+                output_filename = {filename.split('.')[0] + + '_' + {augment_type[2]} }
 
-            np.save(output_path, flipped_img)
-            success1 = True
-        except Exception as e:
+            else:
+                printf(f" ❌ This augmentation operation: {how1} is not suported at the moment")
+                success1= False
+                return(success1)
+
+            if augmented_img is not None:                                                                       #>> if a augmented image has been created
+                output_path = os.path.join(output_folder, output_filename)
+                np.save(output_path, augmented_img)
+                if save_PNG:                                                                                    #>> if the visible PNG shall be stored as well
+                    output_png_filepath = os.path.join(output_folder, output_filename.split('.')[0] + '.png')
+                    cv2.imwrite(output_png_filepath, augmented_img)
+                success1 = True                
+                
+        except Exception as e:                                                                                  #>> when something went wrong
             success1 = False
-            print(f"❌ Error flipping image {filename}: {e}")
+            print(f" ❌ Error augmenting image {filename} with {how1}\n: {e}")
             exit()
 
     if success1:
-        print(" ✅ flip operation: {how1} on folder: {input_folder} complete")
+        print(f" ✅ augmentation operation: {how1} complete")
     else:
-        print(" ❌ Failure! flip operation: {how1} on folder: {input_folder} failed")
+        print(f" ❌ Failure! of augmentation operation: {how1} on folder: {input_folder}")
     return(success1)
 
 
