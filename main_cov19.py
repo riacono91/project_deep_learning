@@ -3,25 +3,27 @@
 # project mentor: 
 # project team: Rita, Nizar, Stephen
 # project kick off: 2025-08-11
-# verion: 2025-08-22 
+# verion: 2025-08-24
 # Type: Main
 # Task: this is the main program for the covid-19 xray detection project
 # It is split in a cascade of task sections for the different steps. The section numbers are:
 # 0:    online download of raw data
-# 1-5:  several data check&preparation steps
+# 1:    create the masks file for each image  >> not neccessary already delivered
+# 2-4:  several data check&preparation steps
+# 5:    cut all of the remaining images with their respective masks
 # 6:    split the data and create separate folders with training, test etc. data
 # 7:    data augmentation
+# ---------------------------------------------------------end of data preparation
 # tbd.: Create a Dataset
-# tbd.: data split
 # tbd.: model training
 # tbd.: analysis&interpretation
-# Each of the sections can be switched ON or OFF in the "select_section" according to the needs
+# 
 #
 # variables section: -------------------------------------------------------------------------------------------------------
 #
 #
 # remark section: ----------------------------------------------------------------------------------------------------------
-#
+# Each of the sections can be switched ON or OFF in the "select_section" according to the needs
 #
 # copywrite section: -------------------------------------------------------------------------------------------------------
 # all the xray etc. data used for this project are based on this two articles:
@@ -59,7 +61,7 @@ from src.data_check.manipulate_pics import resize_images
 from src.data_check.manipulate_pics import maskcrop_images
 from src.data_check.manipulate_pics import normalize_images
 from src.data_check.manipulate_pics import split_data
-#from src.data_check.manipulate_pics import augment_images
+from src.data_check.manipulate_pics import augment_images
 #from src.data_check.data_precheck1 import delete_duplicates
 
 
@@ -81,12 +83,12 @@ base_path_augmented= r"./data_min/processed/6augmented"                         
 
 # select_section: select the modules of data preprocessing that shall be executed ---------------------------------------------------------
 reload_data= False                                                                  #>> switches the data reload from kaggle on=True or off=False
-do_data_precheck= True                                                             #>> switches the data pre check on=True or off=False
-check_duplicates1= True                                                            #>> switches the duplicates check on=True or off
-resize_resolution= True                                                            #>> switches the picture resolution resize function on=True or off
-crop_masks= True                                                                   #>> switches crop images with their masks function on=True or off
+do_data_precheck= False                                                             #>> switches the data pre check on=True or off=False
+check_duplicates1= False                                                            #>> switches the duplicates check on=True or off
+resize_resolution= False                                                            #>> switches the picture resolution resize function on=True or off
+crop_masks= False                                                                   #>> switches crop images with their masks function on=True or off
 normalize_pics= True                                                               #>> switches the xray normalization function on=True or off
-split_pics= True                                                                    #>> switches the data split function on=True or off
+split_pics= False                                                                    #>> switches the data split function on=True or off
 augment_pics= True                                                                 #>> switches the augmentation of the images on=True or off
 
 # define base variables
@@ -98,6 +100,7 @@ split_factor = {'train': 0.8, 'validation': 0.1, 'test': 0.1}                   
 start_time= np.zeros(100)                                                           #>> create vector to store the starttimes of all sections
 end_time= np.zeros(100)                                                             #>> create vector to store the endtimes of all sections
 
+# From here the real program starts -----------------------------------------------------------------------------------------------------------------
 # if __name__ == "__main__":
 
 # section 0: in case fresh download of kaggle cov-19 data is neccessary, download the latest data set directly from kaagle
@@ -114,7 +117,6 @@ if reload_data:
 else:
     print(f"\n ❌ Online download of raw data is switched off, set 'reload_data= True' if needed")
     
-# From here starts the real program -----------------------------------------------------------------------------------------------------------------
 #if __name__ == "__main__":
 start_time[99] = time.time()
 
@@ -295,12 +297,9 @@ if normalize_pics:                                                              
         print(f"\n{'>'*30} starting the normalization of the images for category: '{category}' Go! and fetch a coffee!")
         xray_folder_cropped = os.path.join(base_path_cropped, category, pic_subf_xrays)                                     #>> construct the paths
         xray_folder_normalized = os.path.join(base_path_normalized, category, pic_subf_xrays)                               #>> construct the paths to normalized pics
-        #old_metadata_file= os.path.join(base_path_resized, metadata_files[mm].split('.')[0] + '_resized.xlsx')             #>> path + filename for cleaned Metadata file
-        #new_metadata_file= os.path.join(base_path_normalized, metadata_files[mm].split('.')[0] + '_normalized.xlsx')       #>> path + filename for cleaned Metadata file   
         
-        success_norma_xrays[mm]= normalize_images(xray_folder_cropped, xray_folder_normalized)                              #>> normalize the xrays to numpy arrays               
-        #shutil.copyfile(old_metadata_file, new_metadata_file)                                                              #>> copy the metadata file as is to the resized folder
-
+        success_norma_xrays[mm]= normalize_images(xray_folder_cropped, xray_folder_normalized, True)                        #>> normalize the xrays to numpy arrays               
+       
         end_time[6]= time.time()
         print(f"{' '*50} the normalization for {category} took: {(end_time[6] - start_time[6]):.4f} seconds.")
 
@@ -343,21 +342,21 @@ else:
 #               rotations or flips to enable a better model training
 if augment_pics:
     success[8]= False
-    augment_type=('rotate', 'flip', 'contrast', 'brightness', 'zoom', 'crop')                                               #>> define the possible augment types
-    success_augme_xrays= np.zeros(len(pic_categories))
+    # 'flip_hori', 'flip_vert', 'rotate_+10', 'contrast', 'brightness', 'zoom', 'crop'
+    success_augment= np.zeros(len(pic_categories))
     print(f"\n{'='*50} start Augmentation {'='*80}")
     for mm, category in enumerate(pic_categories):
         start_time[8] = time.time()
         print(f"\n{'>'*30} starting the data set augmentation for category: '{category}' Go! and fetch a coffee!")
-        xray_folder_split = os.path.join(base_path_split, category, pic_subf_xrays)                                         #>> define the path to the input folders 
+        xray_folder_split = os.path.join(base_path_split, category, pic_subf_xrays, 'test')                                 #>> define the path to the input folders 
         xray_folder_flipped1 = os.path.join(base_path_augmented, category, pic_subf_xrays)                                  #>> construct the path for the output data
                 
-        #success_split[mm] = augment_images(xray_folder_split, xray_folder_flipped1, augment_type[2],  )                     #>> Split data
+        success_augment[mm] = augment_images(xray_folder_split, xray_folder_flipped1, 'flip_hori', True )                     #>> flip images hoizontal
         
         end_time[8]= time.time()
         print(f"{' '*50} the data augmentation for {category} took: {(end_time[8] - start_time[8]):.4f} seconds.")
 
-    if (success_split.all()== True):                                                                                        #>> final test whether all steps in this section have been successful
+    if (success_augment.all()== True):                                                                                        #>> final test whether all steps in this section have been successful
         success[8]= True
         print(f"\n ✅ {'='*46} successfully generated augmentations of all images of all categories")
     else:
