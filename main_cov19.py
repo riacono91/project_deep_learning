@@ -80,6 +80,7 @@ base_path_cropped = r"./data_min/processed/3maskcropped"                        
 base_path_normalized= r"./data_min/processed/4normalized"                           #>> path node to the normalized picture data 
 base_path_split= r"./data_min/processed/5split"                                     #>> path node to the splitted picture data 
 base_path_augmented= r"./data_min/processed/6augmented"                             #>> path node to the created augmented picture data
+ext_normalized= '_normalized'                                                       #>> extension for normalized images (pngs)
 
 # select_section: select the modules of data preprocessing that shall be executed ---------------------------------------------------------
 reload_data= False                                                                  #>> switches the data reload from kaggle on=True or off=False
@@ -87,8 +88,8 @@ do_data_precheck= False                                                         
 check_duplicates1= False                                                            #>> switches the duplicates check on=True or off
 resize_resolution= False                                                            #>> switches the picture resolution resize function on=True or off
 crop_masks= False                                                                   #>> switches crop images with their masks function on=True or off
-normalize_pics= True                                                               #>> switches the xray normalization function on=True or off
-split_pics= False                                                                    #>> switches the data split function on=True or off
+normalize_pics= False                                                               #>> switches the xray normalization function on=True or off
+split_pics= False                                                                   #>> switches the data split function on=True or off
 augment_pics= True                                                                 #>> switches the augmentation of the images on=True or off
 
 # define base variables
@@ -298,7 +299,7 @@ if normalize_pics:                                                              
         xray_folder_cropped = os.path.join(base_path_cropped, category, pic_subf_xrays)                                     #>> construct the paths
         xray_folder_normalized = os.path.join(base_path_normalized, category, pic_subf_xrays)                               #>> construct the paths to normalized pics
         
-        success_norma_xrays[mm]= normalize_images(xray_folder_cropped, xray_folder_normalized, True)                        #>> normalize the xrays to numpy arrays               
+        success_norma_xrays[mm]= normalize_images(xray_folder_cropped, xray_folder_normalized, ext_normalized, True)        #>> normalize the xrays to numpy arrays               
        
         end_time[6]= time.time()
         print(f"{' '*50} the normalization for {category} took: {(end_time[6] - start_time[6]):.4f} seconds.")
@@ -323,8 +324,7 @@ if split_pics:                                                                  
         xray_folder_normalized = os.path.join(base_path_normalized, category, pic_subf_xrays)                               #>> construct the paths to normalized pics
         xray_folder_split = os.path.join(base_path_split, category, pic_subf_xrays)                                         #>> define the path to the splitted data set        
                 
-        # success_split[mm] = split_data(xray_folder_normalized, masks_folder_normalized, xray_folder_split, masks_folder_split, split_factor)      #>> Split data
-        success_split[mm] = split_data(xray_folder_normalized, xray_folder_split, split_factor)                             #>> Split data
+        success_split[mm] = split_data(xray_folder_normalized, xray_folder_split, split_factor, category, ext_normalized, True)   #>> Split data
         
         end_time[7]= time.time()
         print(f"{' '*50} the data split for {category} took: {(end_time[7] - start_time[7]):.4f} seconds.")

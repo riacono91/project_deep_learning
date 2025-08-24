@@ -165,12 +165,13 @@ def maskcrop_images(input_folder_images, input_folder_masks, output_folder, save
     return(success1)
 
 
-def normalize_images(input_folder, output_folder, save_PNG):
+def normalize_images(input_folder, output_folder, ext_normalized, save_PNG):
     """
     # Normalizes the pixel values of images in a folder to a range of 0 to 1
     # ATTENTION: from here onward the images are not visible anymore, they are just numpy arrays
     # input_folder= complete folder name from where to copy the data from
     # output_folder= complete folder name to which the data has to be copied
+    # ext_normalized= string with the extension, that all normalized PNGs shall get
     # save_PNG= boolean flag whether additionally to the created numpy files the visible PNG shall be created
     # success1= bool value, whether the function completed the task successful(True)
     #
@@ -195,7 +196,7 @@ def normalize_images(input_folder, output_folder, save_PNG):
             np.save(output_npy_path, normalized_img)                            #>> Save the former picture as a normalized NumPy array
 
             if save_PNG:                                                        #>> if the normalized image shall be additionally saved as PNG
-                output_png_filepath = os.path.join(output_folder, f"{base_filename}_normalized.png")     #>> construct the output PNG file name WITH complete path
+                output_png_filepath = os.path.join(output_folder, f"{base_filename}{ext_normalized}.png")     #>> construct the output PNG file name WITH complete path
                 PNG_to_save= (normalized_img * 255).astype(np.uint8)            #>> convert the normalized np array BACK to visible PNG
                 cv2.imwrite(output_png_filepath, PNG_to_save)                   #>> Save the normalized image back to PNG for visual control
             success1= True            
@@ -207,74 +208,82 @@ def normalize_images(input_folder, output_folder, save_PNG):
     return(success1)
 
 
-def split_data(input_folder, output_folder, split_factor):
+def split_data(input_folder, output_folder, split_factor, category, ext_normalized, save_PNG):
     """
     # this function takes all the numpy array files from input_folder splits them into training, validation and testing subfolders
     # according to the factor "splitfactor"
     # input_folder= complete xray folder name from where to copy the data from
     # output_folder= complete masks folder name from where to copy the data from
+    # category= string with the category name that is splitted
+    # ext_normalized= string with the extension, that all normalized PNGs shall get
+    # save_PNG= boolean flag whether additionally to the created cropped numpy files the visible PNG shall be created
     # split_factor= 3 dictionary with the splitfactors for train, validata and test data
     # success1= bool value, whether the function completed the task successful(True) 
     #
     # returns: success1
     """
     success1= False
-    all_xray_files = [f for f in os.listdir(input_folder) if f.endswith('.npy')]                                    #>> Get all the .npy files from the xray input_folder
-    if not all_xray_files:
+    all_files = [f for f in os.listdir(input_folder) if f.endswith('.npy')]                                         #>> Get all the .npy files from the xray input_folder
+    if not all_files:
         print(f" ❌ No .npy files found in '{input_folder}' Skipping data split")
         return (success1)
 
-    print(f"--- Starting data split operation for {len(all_xray_files)} files ---")    
-    random.shuffle(all_xray_files)                                                                                  #>> Shuffle the files to ensure a random distribution    
+    print(f"--- Starting data split operation for:      {len(all_files)} files")    
+    random.shuffle(all_files)                                                                                       #>> Shuffle the files to ensure a random distribution    
     
-    total_files = len(all_xray_files)                                                                               #>> Calculate the number of total files for each split
-    train_count = int(total_files * split_factor['train'])                                                           #>> Calculate the number of training files
-    validation_count = int(total_files * split_factor['validation'])                                                 #>> Calculate the number of validation files
+    total_files = len(all_files)                                                                                    #>> Calculate the number of total files for each split
+    train_count = int(total_files * split_factor['train'])                                                          #>> Calculate the number of training files
+    validation_count = int(total_files * split_factor['validation'])                                                #>> Calculate the number of validation files
     test_count = total_files - train_count - validation_count                                                       #>> remaining files go to the test set to avoid rounding errors  
       
-    train_files = all_xray_files[:train_count]                                                                      #>> put the first train_count files to the train data
-    validation_files = all_xray_files[train_count:(train_count + validation_count)]
-    test_files = all_xray_files[train_count + validation_count:]                                                    #>> rest goes to test data
-    
-    train_folder = os.path.join(output_folder, 'train')                                                        #>> Define the 3 subfolder paths for the splitted data
-    validation_folder = os.path.join(output_folder, 'validation')
-    test_folder = os.path.join(output_folder, 'test')                                             
-    
-    try:                                                                                                            #>> delete the xrays target folder before splitting data
+    train_files = all_files[:train_count]                                                                           #>> put the first train_count files to the train data
+    validation_files = all_files[train_count:(train_count + validation_count)]
+    test_files = all_files[train_count + validation_count:]                                                         #>> rest goes to test data
+
+    try:                                                                                                            #>> delete the target folder before splitting data
         shutil.rmtree(output_folder)
-        print(f" ✅ Successfully deleted existing folder: {output_folder}")
-    except FileNotFoundError:
-        print(f" ℹ️ Folder did not exist, no deletion needed: {output_folder}")
+        #print(f" ✅ Successfully deleted existing folder: {output_folder}")
+    #except FileNotFoundError:
+    #    print(f" ℹ️ Folder did not exist, no deletion needed: {output_folder}")
     except OSError as e:
         print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
         exit()
-
-    os.makedirs(train_folder, exist_ok=True)                                                                        #>> create the 3 subfolders for the splitted xray data
-    os.makedirs(validation_folder, exist_ok=True)
-    os.makedirs(test_folder, exist_ok=True)
-
-    try:
-        print(f"--- splitting in training set: {len(train_files)} files ({split_factor['train'] * 100}%) \
+    
+    #train_folder = os.path.join(output_folder, 'train')                                                            #>> Define the 3 subfolder paths for the splitted data
+    #validation_folder = os.path.join(output_folder, 'validation')
+    #test_folder = os.path.join(output_folder, 'test')
+    splits = {                                                                                                      #>> load the files of the different categories into a dictionary
+        'train': train_files,
+        'val': validation_files,
+        'test': test_files
+    }
+    for splitname in splits:                                                                                        #>> for all split categories create the subfolders 
+        os.makedirs(os.path.join(output_folder, splitname), exist_ok=True)
+    
+    print(f"--- splitting in training set: {len(train_files)} files ({split_factor['train'] * 100}%) \
         validation set: {len(validation_files)} files ({split_factor['validation'] * 100}%)     \
         test set: {len(test_files)} files ({split_factor['test'] * 100}%)")
-        for filename in train_files:
-            shutil.copy(os.path.join(input_folder, filename), os.path.join(train_folder, filename))                 #>> Copy the 3 train file sets to their respective new folders
-                      
-        for filename in validation_files:            
-            shutil.copy(os.path.join(input_folder, filename), os.path.join(validation_folder, filename))            #>> Copy the 3 validation file sets to their respective new folders                  
-                           
-        for filename in test_files:
-            shutil.copy(os.path.join(input_folder, filename), os.path.join(test_folder, filename))                  #>> Copy the 3 test file sets to their respective new folders
-       
+    try:        
+        for splitname, filenames in splits.items():                                                                 #>> for each categroy in dictionary splits
+            for filename in filenames:                                                                              #>> for each image in list filenames
+                base_name= filename.split('.')[0]                                                                   #>> extract the base name without any extensionm
+                npy_source= os.path.join(input_folder, filename)                                                    #>> where does the picture come from
+                npy_dest= os.path.join(output_folder, splitname, filename)                                          #>> where does the picture come from
+                shutil.copy(npy_source, npy_dest)                                                                   #>> Copy the file to its respective new folder
+
+                if save_PNG:                                                                                        #>> if the npy array shall be additionally saved as PNG
+                    png_filename = f"{base_name}{ext_normalized}.png"
+                    png_source = os.path.join(input_folder, png_filename)                                           #>> create the png filename WITH path
+                    if os.path.exists(png_source):
+                        png_dest = os.path.join(output_folder, splitname, png_filename)
+                        shutil.copy(png_source, png_dest)                                                           #>> copy the file from png_source to png_dest
+                    else:
+                        print(f" ❌ Warning: Corresponding PNG: {png_source} for:       {filename}     not found")
+        print(f" ✅ Data splitting complete")   
         success1 = True
     except Exception as e:
         success1 = False
-        print(f" ❌ Failure during file copy: {e}")
-
-    if success1:
-        print(f" ✅ Success for splitting operation on folder: {input_folder}\n{' '*31}data stored in: {output_folder}")
-    else:
-        print(f" ❌ Failure! splitting data set of folder: {input_folder}")
+        print(f" ❌ Failure during data splitting for category: {category}\n {e}")
     return(success1)
 
 
