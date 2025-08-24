@@ -342,29 +342,29 @@ else:
 #               rotations or flips to enable a better model training
 if augment_pics:
     success[8]= False
-    # 'flip_hori', 'flip_vert', 'rotate_+10', 'contrast', 'brightness', 'zoom', 'crop'
+    # 'flip_hori', 'rotate_10ccw', 'contrast', 'brightness', 'zoom', 'crop'
     success_augment= np.zeros(len(pic_categories))
     print(f"\n{'='*50} start Augmentation {'='*80}")
     for mm, category in enumerate(pic_categories):
         start_time[8] = time.time()
         print(f"\n{'>'*30} starting the data set augmentation for category: '{category}' Go! and fetch a coffee!")
         xray_folder_split = os.path.join(base_path_split, category, pic_subf_xrays, 'test')                                 #>> define the path to the input folders 
-        xray_folder_flipped1 = os.path.join(base_path_augmented, category, pic_subf_xrays)                                  #>> construct the path for the output data
+        xray_folder_augmented = os.path.join(base_path_augmented, category, pic_subf_xrays)                                 #>> construct the path for the output data
                 
-        success_augment[mm] = augment_images(xray_folder_split, xray_folder_flipped1, 'flip_hori', True )                     #>> flip images hoizontal
+        success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'flip_hori', True )                   #>> flip images hoizontal
+        success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'rotate_10ccw', True )                #>> rotate images +10°
         
         end_time[8]= time.time()
         print(f"{' '*50} the data augmentation for {category} took: {(end_time[8] - start_time[8]):.4f} seconds.")
 
-    if (success_augment.all()== True):                                                                                        #>> final test whether all steps in this section have been successful
+    if (success_augment.all()== True):                                                                                      #>> final test whether all steps in this section have been successful
         success[8]= True
         print(f"\n ✅ {'='*46} successfully generated augmentations of all images of all categories")
     else:
         print(f" ❌ Error: something went wrong with the image augmentation, please check!")
 
 else:
-    print(f"\n ❌ augmentation is switched off, set 'augment_pics= True' if needed") 
-
+    print(f"\n ❌ augmentation is switched off, set 'augment_pics= True' if needed")
 
 
 end_time99 = time.time()

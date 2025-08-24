@@ -318,13 +318,12 @@ def augment_images(input_folder, output_folder, how1, save_PNG):
     # returns: success1
     """
     success1= False
-    augment_type={0: 'flip_hori', 1: 'flip_vert', 2: 'rotate_+10', 3: 'contrast', 4: 'brightness', 5: 'zoom', 6: 'crop'}     #>> define the possible augment types
+    augment_type={0: 'flip_hori', 1: 'rotate_10ccw', 2: 'contrast', 4: 'brightness', 5: 'zoom', 6: 'crop'}       #>> define the possible augment types
     os.makedirs(output_folder, exist_ok=True)
     files = [f for f in os.listdir(input_folder) if f.endswith('.npy')]
     if not files:
         print(f" ❌ No .npy files found in '{input_folder}' Skipping this augmentation")
         return False
-
     print(f"--- starting to OFFLINE augment images by: {how1}      from:  {input_folder}\n{' '*58}to >>> {output_folder} ")
     for filename in files:
         try:
@@ -332,22 +331,19 @@ def augment_images(input_folder, output_folder, how1, save_PNG):
             img_array = np.load(input_path)                                                                     #>> load the image
             augmented_img = None
             output_filename = None
+            base_filename = filename.split('.')[0]                                                              #>> isolate the base filename
 
             if how1.lower()== augment_type[0]:                                                                  #>> flip horizontal
-                augmented_img = cv2.flip(img_array, 1)  # 1 for horizontal flip
-                output_filename = f"{filename.split('.')[0]}_{augment_type[0]}" 
-            elif how1.lower()== augment_type[1]:                                                                #>> flip horizontal
-                augmented_img = cv2.flip(img_array, 0)  # 0 for vertical flip
-                output_filename = f"{filename}_{augment_type[1]}"
-            elif how1.lower()== augment_type[2]:                                                                #>> rotate +10°
+                augmented_img= cv2.flip(img_array, 1)                                                           #>> 1 for horizontal flip
+                output_filename= f"{base_filename}_{augment_type[0]}" 
+            elif how1.lower()== augment_type[1]:                                                                #>> rotate +10°
                 angle= +10                                                                                      #>> angle how much to rotate, could be randomized
-                rows, cols = img_array.shape
-                M = cv2.getRotationMatrix2D(((cols - 1) / 2.0, (rows - 1) / 2.0), angle, 1)
-                augmented_img = cv2.warpAffine(img_array, M, (cols, rows))
-                output_filename = {filename.split('.')[0] + + '_' + {augment_type[2]} }
-
+                rows, cols= img_array.shape
+                M= cv2.getRotationMatrix2D(((cols - 1) / 2.0, (rows - 1) / 2.0), angle, 1)
+                augmented_img= cv2.warpAffine(img_array, M, (cols, rows))
+                output_filename= f"{base_filename}_{augment_type[1]}"
             else:
-                printf(f" ❌ This augmentation operation: {how1} is not suported at the moment")
+                print(f" ❌ This augmentation operation: {how1} is not suported at the moment")
                 success1= False
                 return(success1)
 
@@ -356,7 +352,8 @@ def augment_images(input_folder, output_folder, how1, save_PNG):
                 np.save(output_path, augmented_img)
                 if save_PNG:                                                                                    #>> if the visible PNG shall be stored as well
                     output_png_filepath = os.path.join(output_folder, output_filename.split('.')[0] + '.png')
-                    cv2.imwrite(output_png_filepath, augmented_img)
+                    img_to_save = (augmented_img * 255).astype(np.uint8)                                        #>> convert npy back to png format
+                    cv2.imwrite(output_png_filepath, img_to_save)
                 success1 = True                
                 
         except Exception as e:                                                                                  #>> when something went wrong
@@ -365,7 +362,7 @@ def augment_images(input_folder, output_folder, how1, save_PNG):
             exit()
 
     if success1:
-        print(f" ✅ augmentation operation: {how1} complete")
+        print(f" ✅ augmentation operation: {how1} complete\n")
     else:
         print(f" ❌ Failure! of augmentation operation: {how1} on folder: {input_folder}")
     return(success1)
