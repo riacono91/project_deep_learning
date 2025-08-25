@@ -242,9 +242,9 @@ def split_data(input_folder, output_folder, split_factor, category, ext_normaliz
 
     try:                                                                                                            #>> delete the target folder before splitting data
         shutil.rmtree(output_folder)
-        #print(f" ✅ Successfully deleted existing folder: {output_folder}")
-    #except FileNotFoundError:
-    #    print(f" ℹ️ Folder did not exist, no deletion needed: {output_folder}")
+        print(f" ✅ Successfully deleted existing folder: {output_folder}")
+    except FileNotFoundError:
+        print(f" ℹ️ Folder did not exist, no deletion needed: {output_folder}")
     except OSError as e:
         print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
         exit()
@@ -287,7 +287,7 @@ def split_data(input_folder, output_folder, split_factor, category, ext_normaliz
     return(success1)
 
 
-def augment_images(input_folder, output_folder, how1, save_PNG):
+def augment_images(input_folder, output_folder, how1, save_PNG, additional=0):
     """
     # Creates an additional augmented images set from the cleaned originals, to provide "more" data for model training
     # that helps to prevent overfitting
@@ -296,15 +296,17 @@ def augment_images(input_folder, output_folder, how1, save_PNG):
     # output_folder= complete masks folder name from where to copy the data from
     # how1= keyword which augmentation of the list augment_type shall be applied
     # save_PNG= boolean flag whether additionally to the created numpy files the visible PNG shall be created
-    # The value of augment_type can be:
-    # "rotate":     for Rotation > teaches the model to recognize the lungs and infection regardless of the patient's exact orientation
-    # "flipping":   for Flipping > flipping horizontally helps the model understand that a left lung is the same as a right lung and that 
+    # additional= variable with different meaning dependend on the selected way of augmentation
+    # 
+    # The value of how1 can be:
+    # "rotate"      : for Rotation > teaches the model to recognize the lungs and infection regardless of the patient's exact orientation
+    # "flip_hori"   : for Flipping > flipping horizontally helps the model understand that a left lung is the same as a right lung and that 
     #                               disease patterns are often symmetrical
-    # "contrast":   for Changes Contrast > helps the model generalize to X-rays that may have been taken with different machine settings
-    # "brightness": for Changes in Brightness > helps the model generalize to X-rays that may have been taken with different machine settings
-    # "zooming":    for Zooming > teaches the model to focus on the lung area, even if it's slightly different in size or position 
+    # "contrast"    : for Changes Contrast > helps the model generalize to X-rays that may have been taken with different machine settings
+    # "brightness"  : for Changes in Brightness > helps the model generalize to X-rays that may have been taken with different machine settings
+    # "zoom"        : for Zooming > teaches the model to focus on the lung area, even if it's slightly different in size or position 
     #                               from one image to the next.
-    # "cropping":   for Cropping > teaches the model to focus on the lung area, even if it's slightly different in size or position 
+    # "crop"        : for Cropping > teaches the model to focus on the lung area, even if it's slightly different in size or position 
     #                               from one image to the next
     # -------------------------------------------------------------------------------------------------------------------------------------------
     # cropping as an augmentation technique: the goal is to create slightly different versions of the original image to make your
@@ -312,19 +314,29 @@ def augment_images(input_folder, output_folder, how1, save_PNG):
     # -------------------------------------------------------------------------------------------------------------------------------------------
     # input_folder= complete folder name from where to copy the data from
     # output_folder= complete folder name to which the data has to be copied
+    # how1= string keyword what kind of augmentation shall be performed
+    # 
     # 
     # success1= bool value, whether the function completed the task successful(True) 
     #
     # returns: success1
     """
     success1= False
-    augment_type={0: 'flip_hori', 1: 'rotate_10ccw', 2: 'contrast', 4: 'brightness', 5: 'zoom', 6: 'crop'}       #>> define the possible augment types
+    augment_type={0: 'flip_hori', 1: 'rotate', 2: 'contrast', 3: 'brightness', 4: 'zoom', 5: 'crop'}       #>> define the possible augment types
     os.makedirs(output_folder, exist_ok=True)
     files = [f for f in os.listdir(input_folder) if f.endswith('.npy')]
     if not files:
         print(f" ❌ No .npy files found in '{input_folder}' Skipping this augmentation")
         return False
-    print(f"--- starting to OFFLINE augment images by: {how1}      from:  {input_folder}\n{' '*58}to >>> {output_folder} ")
+    if how1.lower()== augment_type[0]: 
+         print(f"--- starting{' '*10}horizontal flipping of images from:  {input_folder}\n{' '*52}to>>>  {output_folder} ")
+    elif how1.lower()== augment_type[1]:
+        print(f"--- starting {additional:18}° rotation of images from:  {input_folder}\n{' '*52}to>>>  {output_folder} ")
+    elif how1.lower()== augment_type[2]:
+        print(f"--- starting contrast change with factor: {additional:9.4f} from:  {input_folder}\n{' '*52}to>>>  {output_folder} ")
+    elif how1.lower()== augment_type[3]:
+        print(f"--- starting brightness change with factor: {additional:7.4f} from:  {input_folder}\n{' '*52}to>>>  {output_folder} ")
+
     for filename in files:
         try:
             input_path = os.path.join(input_folder, filename)                                                   #>> build complete path
@@ -333,16 +345,29 @@ def augment_images(input_folder, output_folder, how1, save_PNG):
             output_filename = None
             base_filename = filename.split('.')[0]                                                              #>> isolate the base filename
 
-            if how1.lower()== augment_type[0]:                                                                  #>> flip horizontal
+            if how1.lower()== augment_type[0]:                                                                  #>> flip horizontal               
                 augmented_img= cv2.flip(img_array, 1)                                                           #>> 1 for horizontal flip
                 output_filename= f"{base_filename}_{augment_type[0]}" 
-            elif how1.lower()== augment_type[1]:                                                                #>> rotate +10°
-                angle= +10                                                                                      #>> angle how much to rotate, could be randomized
+            elif how1.lower()== augment_type[1]:                                                                #>> rotate
+                angle= additional                                                                               #>> angle how much to rotate
                 rows, cols= img_array.shape
                 M= cv2.getRotationMatrix2D(((cols - 1) / 2.0, (rows - 1) / 2.0), angle, 1)
                 augmented_img= cv2.warpAffine(img_array, M, (cols, rows))
-                output_filename= f"{base_filename}_{augment_type[1]}"
-            else:
+                output_filename= f"{base_filename}_{augment_type[1]}_{angle}"                                   #>> create correct new name
+            elif how1.lower()== augment_type[2]:                                                                #>> change contrast
+                contrast1= additional                                                                           #>> contrast factor
+                augmented_img = cv2.multiply(img_array, np.array([contrast1]))                                  #>> apply the contrast factor
+                augmented_img = np.clip(augmented_img, 0, 1)                                                    #>> Clip values to stay within 0-1 range
+                eof_filename= f"{contrast1:.2f}".replace('.', '-')                                              #>> convert the factor to a non dot string
+                output_filename= f"{base_filename}_{augment_type[2]}_{eof_filename}"                            #>> create correct new name
+            elif how1.lower()== augment_type[3]:                                                                #>> change brightness
+                brightness_factor = additional                                                                  #>> the value to add to each pixel brightness
+                augmented_img = cv2.add(img_array, np.array([brightness_factor]))                               #>> add the brightness value
+                augmented_img = np.clip(augmented_img, 0, 1)                                                    #>> Clip values to stay within 0-1 range
+                eof_filename= f"{brightness_factor:.2f}".replace('.', '-')                                      #>> convert the factor to a non dot string
+                output_filename= f"{base_filename}_{augment_type[3]}_{eof_filename}"                            #>> create correct new name
+
+            else: 
                 print(f" ❌ This augmentation operation: {how1} is not suported at the moment")
                 success1= False
                 return(success1)
