@@ -3,16 +3,17 @@
 # project mentor: 
 # project team: Rita, Nizar, Stephen
 # project kick off: 2025-08-11
-# verion: 2025-08-24
+# verion: 2025-08-25
 # Type: Main
 # Task: this is the main program for the covid-19 xray detection project
 # It is split in a cascade of task sections for the different steps. The section numbers are:
 # 0:    online download of raw data
 # 1:    create the masks file for each image  >> not neccessary already delivered
 # 2-4:  several data check&preparation steps
-# 5:    cut all of the remaining images with their respective masks
-# 6:    split the data and create separate folders with training, test etc. data
-# 7:    data augmentation
+# 5:    crop all of the remaining images with their respective masks
+# 6:    normalize the remaining xrays
+# 7:    split the data and create separate folders with training, test etc. data
+# 8:    data augmentation
 # ---------------------------------------------------------end of data preparation
 # tbd.: Create a Dataset
 # tbd.: model training
@@ -84,12 +85,12 @@ ext_normalized= '_normalized'                                                   
 
 # select_section: select the modules of data preprocessing that shall be executed ---------------------------------------------------------
 reload_data= False                                                                  #>> switches the data reload from kaggle on=True or off=False
-do_data_precheck= False                                                             #>> switches the data pre check on=True or off=False
-check_duplicates1= False                                                            #>> switches the duplicates check on=True or off
-resize_resolution= False                                                            #>> switches the picture resolution resize function on=True or off
-crop_masks= False                                                                   #>> switches crop images with their masks function on=True or off
-normalize_pics= False                                                               #>> switches the xray normalization function on=True or off
-split_pics= False                                                                   #>> switches the data split function on=True or off
+do_data_precheck= True                                                             #>> switches the data pre check on=True or off=False
+check_duplicates1= True                                                            #>> switches the duplicates check on=True or off
+resize_resolution= True                                                            #>> switches the picture resolution resize function on=True or off
+crop_masks= True                                                                   #>> switches crop images with their masks function on=True or off
+normalize_pics= True                                                               #>> switches the xray normalization function on=True or off
+split_pics= True                                                                   #>> switches the data split function on=True or off
 augment_pics= True                                                                 #>> switches the augmentation of the images on=True or off
 
 # define base variables
@@ -152,7 +153,6 @@ if do_data_precheck:                                                            
         print(f"\n ✅ {'='*46} all PRE-checks for all categories successful")
     else:
         print(f" ❌ Error: something went wrong with basic checks of images, please check!")
-
 else:
     print(f"\n ❌ data precheck is switched off, set 'do_data_precheck= True' if needed") 
 
@@ -342,18 +342,27 @@ else:
 #               rotations or flips to enable a better model training
 if augment_pics:
     success[8]= False
-    # 'flip_hori', 'rotate_10ccw', 'contrast', 'brightness', 'zoom', 'crop'
     success_augment= np.zeros(len(pic_categories))
     print(f"\n{'='*50} start Augmentation {'='*80}")
     for mm, category in enumerate(pic_categories):
         start_time[8] = time.time()
         print(f"\n{'>'*30} starting the data set augmentation for category: '{category}' Go! and fetch a coffee!")
-        xray_folder_split = os.path.join(base_path_split, category, pic_subf_xrays, 'test')                                 #>> define the path to the input folders 
-        xray_folder_augmented = os.path.join(base_path_augmented, category, pic_subf_xrays)                                 #>> construct the path for the output data
-                
+        xray_folder_split = os.path.join(base_path_split, category, pic_subf_xrays, 'train')                                #>> define the path to the input folders 
+        xray_folder_augmented = os.path.join(base_path_augmented, category, pic_subf_xrays, 'train')                        #>> construct the path for the output data
+
         success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'flip_hori', True )                   #>> flip images hoizontal
-        success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'rotate_10ccw', True )                #>> rotate images +10°
-        
+        for ii in range(0,4,1):                                                                                             #>> do several rotations
+            angle1= np.random.randint(-20, 20)                                                                              #>> chose a random angle to rotate
+            success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'rotate', True, angle1 )          #>> rotate with angle1
+
+        for ii in range(0,4,1):                                                                                             #>> do several contrast changes
+            contrast1= np.round(np.random.uniform(0.5, 1.5), 4)                                                             #>> chose a random contrast factor
+            success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'contrast', True, contrast1)      #>> create new image set with contrast factor
+
+        for ii in range(0,4,1):                                                                                             #>> do several brightness changes
+            brightness1= np.round(np.random.uniform(-0.25, +0.25), 4)                                                       #>> chose a random brightness scale factor
+            success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'brightness', True, brightness1)  #>> create new image set with added delta value 
+
         end_time[8]= time.time()
         print(f"{' '*50} the data augmentation for {category} took: {(end_time[8] - start_time[8]):.4f} seconds.")
 
@@ -362,7 +371,6 @@ if augment_pics:
         print(f"\n ✅ {'='*46} successfully generated augmentations of all images of all categories")
     else:
         print(f" ❌ Error: something went wrong with the image augmentation, please check!")
-
 else:
     print(f"\n ❌ augmentation is switched off, set 'augment_pics= True' if needed")
 
