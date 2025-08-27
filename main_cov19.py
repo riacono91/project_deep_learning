@@ -70,29 +70,29 @@ from src.data_check.manipulate_pics import augment_images
 dataset_names = {0: r"tawsifurrahman/covid19-radiography-database"}                 #>> define all URLs where to get raw data from, as many as you like and have time
 #                 ,1: r"anasmohammedtahir/covidqu"}                     
 base_path_download= r"./data/download"                                              #>> path node for the downloaded original zip data, r for raw format
-base_path_raw_data = r"./data/raw/COVID-19_Radiography_Dataset"                     #>> path node to the RAW data
+base_path_raw_data = r"./data_min/raw/COVID-19_Radiography_Dataset"                     #>> path node to the RAW data
 pic_categories = ["COVID", "Lung_Opacity", "Normal", "Viral Pneumonia"]             #>> what categories of pics are there (names of folders)
 pic_subf_xrays= "images"                                                            # in which local subfolder are the xrays
 pic_subf_masks= "masks"                                                             # in which local subfolder are the masks of the xrays
 metadata_files = ["COVID.metadata.xlsx", "Lung_Opacity.metadata.xlsx", "Normal.metadata.xlsx", "Viral Pneumonia.metadata.xlsx"]
 meta_column_name= "FILE NAME"                                                       #>> exact name of the column in metadata files where the pic name is stored
-base_path_preprocessed = r"./data/processed/1PreProc"                               #>> path node to the PREprocessed data 
-base_path_resized = r"./data/processed/2resized"                                    #>> path node to the resized picture data
-base_path_cropped = r"./data/processed/3maskcropped"                                #>> path node to the resized picture data
-base_path_normalized= r"./data/processed/4normalized"                               #>> path node to the normalized picture data 
-base_path_split= r"./data/processed/5split"                                         #>> path node to the splitted picture data 
-base_path_augmented= r"./data/processed/6augmented"                                 #>> path node to the created augmented picture data
+base_path_preprocessed = r"./data_min/processed/1PreProc"                               #>> path node to the PREprocessed data 
+base_path_resized = r"./data_min/processed/2resized"                                    #>> path node to the resized picture data
+base_path_cropped = r"./data_min/processed/3maskcropped"                                #>> path node to the resized picture data
+base_path_normalized= r"./data_min/processed/4normalized"                               #>> path node to the normalized picture data 
+base_path_split= r"./data_min/processed/5split"                                         #>> path node to the splitted picture data 
+base_path_augmented= r"./data_min/processed/6augmented"                                 #>> path node to the created augmented picture data
 ext_normalized= '_normalized'                                                       #>> extension for normalized images (pngs)
 
 # select_section: select the modules of data preprocessing that shall be executed ---------------------------------------------------------
-reload_data= True                                                                  #>> switches the data reload from kaggle on=True or off=False
-do_data_precheck= False                                                             #>> switches the data pre check on=True or off=False
-check_duplicates1= False                                                            #>> switches the duplicates check on=True or off
-resize_resolution= False                                                            #>> switches the picture resolution resize function on=True or off
-crop_masks= False                                                                   #>> switches crop images with their masks function on=True or off
-normalize_pics= False                                                               #>> switches the xray normalization function on=True or off
-split_pics= False                                                                   #>> switches the data split function on=True or off
-augment_pics= False                                                                 #>> switches the augmentation of the images on=True or off
+reload_data= False                                                                  #>> switches the data reload from kaggle on=True or off=False
+do_data_precheck= True                                                             #>> switches the data pre check on=True or off=False
+check_duplicates1= True                                                            #>> switches the duplicates check on=True or off
+resize_resolution= True                                                            #>> switches the picture resolution resize function on=True or off
+crop_masks= True                                                                   #>> switches crop images with their masks function on=True or off
+normalize_pics= True                                                               #>> switches the xray normalization function on=True or off
+split_pics= True                                                                   #>> switches the data split function on=True or off
+augment_pics= True                                                                 #>> switches the augmentation of the images on=True or off
 
 # define base variables
 # Dictionary to track the success of each step
@@ -216,7 +216,7 @@ if check_duplicates1:
         # create corresponding metadata DataFrame without any duplicates. the .PNG extension has to be specially treated otherwise nothing is found in meta file
         #cleaned_metadata_df = metadata_df[metadata_df[meta_column_name].isin(non_duplicate_files)]
         cleaned_metadata_df = metadata_df[metadata_df[meta_column_name].str.strip().str.lower().isin([f.split('.')[0].lower() for f in non_duplicate_files])]
-        print(f"{'>'*10} Copying corresponding Metafile: {new_metadata_file} ")
+        print(f"{'>'*10} Copying corresponding Metafile:{' '*14} {new_metadata_file} ")
         cleaned_metadata_df.to_excel(new_metadata_file, index=False)                                                        #>> save the cleaned DataFrame to a new Excel 
         
         end_time[3] = time.time()
@@ -385,6 +385,14 @@ if augment_pics:
         for ii in range(0,4,1):                                                                                             #>> do several brightness changes
             brightness1= np.round(np.random.uniform(-0.25, +0.25), 4)                                                       #>> chose a random brightness scale factor
             success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'brightness', True, brightness1)  #>> create new image set with added delta value 
+
+        for ii in range(0,4,1):                                                                                             #>> do several zoom changes
+            zoom1= np.round(np.random.uniform(1.05, 1.3), 4)                                                                #>> chose a random zoom scale factor
+            success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'zoom', True, zoom1)              #>> create new zoomed image set
+
+        for ii in range(0,4,1):                                                                                             #>> do several crop changes
+            crop1= np.round(np.random.uniform(0.6, 0.95), 4)                                                                #>> chose a random crop portion factor (0<x<1)
+            success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'crop', True, crop1)              #>> create new cropped image set
 
         end_time[8]= time.time()
         print(f"{' '*50} the data augmentation for {category} took: {(end_time[8] - start_time[8]):.4f} seconds.")

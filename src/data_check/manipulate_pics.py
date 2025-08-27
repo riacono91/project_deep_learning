@@ -336,6 +336,10 @@ def augment_images(input_folder, output_folder, how1, save_PNG, additional=0):
         print(f"--- starting contrast change with factor: {additional:9.4f} from:  {input_folder}\n{' '*52}to>>>  {output_folder} ")
     elif how1.lower()== augment_type[3]:
         print(f"--- starting brightness change with factor: {additional:7.4f} from:  {input_folder}\n{' '*52}to>>>  {output_folder} ")
+    elif how1.lower()== augment_type[4]:
+        print(f"--- starting zooming change with factor: {additional:10.4f} from:  {input_folder}\n{' '*52}to>>>  {output_folder} ")
+    elif how1.lower()== augment_type[5]:
+        print(f"--- starting cropping change with factor: {additional:9.4f} from:  {input_folder}\n{' '*52}to>>>  {output_folder} ")
 
     for filename in files:
         try:
@@ -348,24 +352,57 @@ def augment_images(input_folder, output_folder, how1, save_PNG, additional=0):
             if how1.lower()== augment_type[0]:                                                                  #>> flip horizontal               
                 augmented_img= cv2.flip(img_array, 1)                                                           #>> 1 for horizontal flip
                 output_filename= f"{base_filename}_{augment_type[0]}" 
+
             elif how1.lower()== augment_type[1]:                                                                #>> rotate
                 angle= additional                                                                               #>> angle how much to rotate
                 rows, cols= img_array.shape
                 M= cv2.getRotationMatrix2D(((cols - 1) / 2.0, (rows - 1) / 2.0), angle, 1)
                 augmented_img= cv2.warpAffine(img_array, M, (cols, rows))
                 output_filename= f"{base_filename}_{augment_type[1]}_{angle}"                                   #>> create correct new name
+
             elif how1.lower()== augment_type[2]:                                                                #>> change contrast
                 contrast1= additional                                                                           #>> contrast factor
                 augmented_img = cv2.multiply(img_array, np.array([contrast1]))                                  #>> apply the contrast factor
                 augmented_img = np.clip(augmented_img, 0, 1)                                                    #>> Clip values to stay within 0-1 range
                 eof_filename= f"{contrast1:.2f}".replace('.', '-')                                              #>> convert the factor to a non dot string
                 output_filename= f"{base_filename}_{augment_type[2]}_{eof_filename}"                            #>> create correct new name
+
             elif how1.lower()== augment_type[3]:                                                                #>> change brightness
                 brightness_factor = additional                                                                  #>> the value to add to each pixel brightness
                 augmented_img = cv2.add(img_array, np.array([brightness_factor]))                               #>> add the brightness value
                 augmented_img = np.clip(augmented_img, 0, 1)                                                    #>> Clip values to stay within 0-1 range
                 eof_filename= f"{brightness_factor:.2f}".replace('.', '-')                                      #>> convert the factor to a non dot string
                 output_filename= f"{base_filename}_{augment_type[3]}_{eof_filename}"                            #>> create correct new name
+
+            elif how1.lower()== augment_type[4]:                                                                #>> zoom images !! always upscale
+                zoom_factor = additional                                                                        #>> the zoom factor to use
+                rows, cols = img_array.shape                                                                    #>> extract the actual numbers and rows of the image
+                new_rows, new_cols = int(rows / zoom_factor), int(cols / zoom_factor)                           #>> caluculate the rounded numbers of zoomed rows and columns
+                
+                start_row = (rows - new_rows) // 2                                                              #>> Calculate the starting point for a centered crop box
+                start_col = (cols - new_cols) // 2
+
+                cropped_img = img_array[start_row:start_row + new_rows, start_col:start_col + new_cols]         #>> Perform the crop in the center
+                augmented_img = cv2.resize(cropped_img, (cols, rows), interpolation=cv2.INTER_LINEAR)           #>> Resize the cropped image back to the original dimensions
+
+                eof_filename= f"{zoom_factor:.2f}".replace('.', '-')                                            #>> convert the factor to a non dot string
+                output_filename= f"{base_filename}_{augment_type[4]}_{eof_filename}"                            #>> create correct new name
+
+            elif how1.lower()== augment_type[5]:                                                                #>> crop images
+                crop_factor = additional                                                                        #>> the factor how much of the images has to be cut away
+                rows, cols = img_array.shape                                                                    #>> extract the actual numbers and rows of the image
+                new_rows, new_cols = int(rows * crop_factor), int(cols * crop_factor)                           #>> caluculate the rounded numbers of zoomed rows and columns
+                if (new_rows > rows or new_rows <=0) or (new_cols > cols or new_cols <=0):                      #>> check whether the crop factor has been choosen right
+                    print("❌ Crop size is NOT in the images dimension bounds, adjust crop factor")
+                    exit()
+                start_row = np.random.randint(0, rows - new_rows + 1)                                           #>> randomly select the lower left start corner of crop box
+                start_col = np.random.randint(0, cols - new_cols + 1)
+
+                cropped_img = img_array[start_row:start_row + new_rows, start_col:start_col + new_cols]         #>> Perform the crop in the center
+                augmented_img = cv2.resize(cropped_img, (cols, rows), interpolation=cv2.INTER_LINEAR)           #>> Resize the cropped image back to the original dimensions
+
+                eof_filename= f"{crop_factor:.2f}".replace('.', '-')                                            #>> convert the factor to a non dot string
+                output_filename= f"{base_filename}_{augment_type[5]}_{eof_filename}"                            #>> create correct new name
 
             else: 
                 print(f" ❌ This augmentation operation: {how1} is not suported at the moment")
@@ -387,7 +424,7 @@ def augment_images(input_folder, output_folder, how1, save_PNG, additional=0):
             exit()
 
     if success1:
-        print(f" ✅ augmentation operation: {how1} complete\n")
+        print(f" ✅ augmentation operation: {how1} complete")
     else:
         print(f" ❌ Failure! of augmentation operation: {how1} on folder: {input_folder}")
     return(success1)
