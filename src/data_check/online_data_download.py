@@ -24,13 +24,12 @@ import kagglehub
 def online_data_download(base_path_download, dataset_name):
     success1= False
     try:
-        print(f"\nAttempting to download dataset using kagglehub...")
+        print(f"\nAttempting to download dataset: {dataset_name} using simple kagglehub...")
         download_path = kagglehub.dataset_download(dataset_name, path= base_path_download)
         print(f"\nNew raw dataset downloaded from kaggle and extracted to: {download_path}")
         success1= True
-    except kagglehub.exceptions.KaggleApiHTTPError as e:
-        print(f"\nError: Could not download from Kaggle Hub. Details: {e}")
-        print("Falling back to Kaggle CLI...")
+    except kagglehub.exceptions.KaggleApiHTTPError as e:                                                                            #>> if simple direct download from kagglehub fails
+        print(f"\n ❌ Could not download from Kaggle Hub directly! > Falling back to Kaggle CLI...")
         try:
             # Use the kaggle CLI command as a fallback
             cli_command = ["kaggle", "datasets", "download", dataset_name, "-p", base_path_download, "--unzip"]
@@ -41,7 +40,7 @@ def online_data_download(base_path_download, dataset_name):
             print("Errors:\n", process.stderr)
             success1= True
         except subprocess.CalledProcessError as e:
-            print(f"\n ❌ Error: Kaggle CLI failed. Details:")
+            print(f"\n ❌ Error: Kaggle CLI failed too. Details:")
             print("Return Code:", e.returncode)
             print("STDOUT:", e.stdout)
             print("STDERR:", e.stderr)
