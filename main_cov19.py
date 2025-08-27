@@ -3,7 +3,7 @@
 # project mentor: 
 # project team: Rita, Nizar, Stephen
 # project kick off: 2025-08-11
-# verion: 2025-08-25
+# verion: 2025-08-27
 # Type: Main
 # Task: this is the main program for the covid-19 xray detection project
 # It is split in a cascade of task sections for the different steps. The section numbers are:
@@ -67,31 +67,32 @@ from src.data_check.manipulate_pics import augment_images
 
 
 # define the pathes to the raw and processed data -------------------------------------------------------------------------
-dataset_name = r"tawsifurrahman/covid19-radiography-database"
-base_path_download= r"./data_min/raw/"                                              #>> path node for the downloaded original zip data, r for raw format
-base_path_raw_data = r"./data_min/raw/COVID-19_Radiography_Dataset"                 #>> path node to the RAW data
+dataset_names = {0: r"tawsifurrahman/covid19-radiography-database"}                 #>> define all URLs where to get raw data from, as many as you like and have time
+#                 ,1: r"anasmohammedtahir/covidqu"}                     
+base_path_download= r"./data/download"                                              #>> path node for the downloaded original zip data, r for raw format
+base_path_raw_data = r"./data/raw/COVID-19_Radiography_Dataset"                     #>> path node to the RAW data
 pic_categories = ["COVID", "Lung_Opacity", "Normal", "Viral Pneumonia"]             #>> what categories of pics are there (names of folders)
 pic_subf_xrays= "images"                                                            # in which local subfolder are the xrays
 pic_subf_masks= "masks"                                                             # in which local subfolder are the masks of the xrays
 metadata_files = ["COVID.metadata.xlsx", "Lung_Opacity.metadata.xlsx", "Normal.metadata.xlsx", "Viral Pneumonia.metadata.xlsx"]
 meta_column_name= "FILE NAME"                                                       #>> exact name of the column in metadata files where the pic name is stored
-base_path_preprocessed = r"./data_min/processed/1PreProc"                           #>> path node to the PREprocessed data 
-base_path_resized = r"./data_min/processed/2resized"                                #>> path node to the resized picture data
-base_path_cropped = r"./data_min/processed/3maskcropped"                            #>> path node to the resized picture data
-base_path_normalized= r"./data_min/processed/4normalized"                           #>> path node to the normalized picture data 
-base_path_split= r"./data_min/processed/5split"                                     #>> path node to the splitted picture data 
-base_path_augmented= r"./data_min/processed/6augmented"                             #>> path node to the created augmented picture data
+base_path_preprocessed = r"./data/processed/1PreProc"                               #>> path node to the PREprocessed data 
+base_path_resized = r"./data/processed/2resized"                                    #>> path node to the resized picture data
+base_path_cropped = r"./data/processed/3maskcropped"                                #>> path node to the resized picture data
+base_path_normalized= r"./data/processed/4normalized"                               #>> path node to the normalized picture data 
+base_path_split= r"./data/processed/5split"                                         #>> path node to the splitted picture data 
+base_path_augmented= r"./data/processed/6augmented"                                 #>> path node to the created augmented picture data
 ext_normalized= '_normalized'                                                       #>> extension for normalized images (pngs)
 
 # select_section: select the modules of data preprocessing that shall be executed ---------------------------------------------------------
-reload_data= False                                                                  #>> switches the data reload from kaggle on=True or off=False
-do_data_precheck= True                                                             #>> switches the data pre check on=True or off=False
-check_duplicates1= True                                                            #>> switches the duplicates check on=True or off
-resize_resolution= True                                                            #>> switches the picture resolution resize function on=True or off
-crop_masks= True                                                                   #>> switches crop images with their masks function on=True or off
-normalize_pics= True                                                               #>> switches the xray normalization function on=True or off
-split_pics= True                                                                   #>> switches the data split function on=True or off
-augment_pics= True                                                                 #>> switches the augmentation of the images on=True or off
+reload_data= True                                                                  #>> switches the data reload from kaggle on=True or off=False
+do_data_precheck= False                                                             #>> switches the data pre check on=True or off=False
+check_duplicates1= False                                                            #>> switches the duplicates check on=True or off
+resize_resolution= False                                                            #>> switches the picture resolution resize function on=True or off
+crop_masks= False                                                                   #>> switches crop images with their masks function on=True or off
+normalize_pics= False                                                               #>> switches the xray normalization function on=True or off
+split_pics= False                                                                   #>> switches the data split function on=True or off
+augment_pics= False                                                                 #>> switches the augmentation of the images on=True or off
 
 # define base variables
 # Dictionary to track the success of each step
@@ -107,15 +108,37 @@ end_time= np.zeros(100)                                                         
 
 # section 0: in case fresh download of kaggle cov-19 data is neccessary, download the latest data set directly from kaagle
 if reload_data:
+    success_downloads= np.zeros(len(dataset_names))
+    success_combine= False
+    success[0]= False
+    data_set_paths= []
     start_time[0] = time.time()
-    success[0]= online_data_download(base_path_download, dataset_name)
-    if not success[0]:
-        print(" ❌ Download of new raw data failed. Exiting the program.")
-        exit()
+    for ii, url_target in enumerate(dataset_names.items()):
+        data_set_paths.append(os.path.join(base_path_download, 'raw' + str(ii)) )                                           #>> create target path for respective raw data set
+        success_downloads[ii]= online_data_download(data_set_paths[ii], url_target[1])
+        if not success_downloads[ii]:
+            print(f" ❌ Direct download of new raw data from URL: {dataset_names[ii]} failed. Exiting the program.")
+            exit()
+        else:
+            print(f"\n ✅ Success downloading new raw data files from: {dataset_names[ii]} ")    
+        
+    if (success_downloads.all()== True):                                                                                #>> final test whether all steps in this section have been successful
+        print(f"\n ✅ {'='*46} all data sets have been successful downloaded and have to be combined now")
+        success[0]= True
+        # once we have clarified what is in the new second data set here a new "combine_datasets" function is needed that copies all data in ONE folder tree data/raw
+        #success_combine= combine_data_set(base_path_raw_data, data_set_path )
+        if not success_combine:
+            print(f" ❌ automatic combining the downloaded data sets is not implemented yet! Do in manually please")
+            success[0]= True
+            
+        else:
+            print(f"\n ✅ Success combining the new data sets")            
+            success[0]= True
     else:
-        print("\n ✅ the Download of new raw data files was successful")
+        print(f" ❌ Error: something went wrong with online data set downloads, please check!")
+    
     end_time[0] = time.time()
-    print(f"{' '*20} the download of the new raw data took: {(end_time[0] - start_time[0]):.4f} seconds.")
+    print(f"{' '*20} the download and combining of the new raw datas took: {(end_time[0] - start_time[0]):.4f} seconds.")
 else:
     print(f"\n ❌ Online download of raw data is switched off, set 'reload_data= True' if needed")
     
