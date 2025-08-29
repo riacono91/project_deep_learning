@@ -16,11 +16,13 @@
 # the user who runs this function has to have a valid kaggle token in the file:  C:/Users/username/.kaggle/kaggle.json
 #
 """
+import pandas as pd
 import subprocess
 import kagglehub
 import shutil                                                                   #>> lib for higher-level file operations, copying and deleting entire directories etc
 import os                                                                       #>> lib to interact with the OP-system, creating directories, listing files etc
 from typing import List, Dict, Union
+import random
 
 
 def online_data_download(base_path_download, dataset_name):
@@ -156,7 +158,7 @@ def recombine_covid_qu_ex(input_path, help_sub1, help_sub2, help_sub3, sub_path_
   
 
 
-def reduce_filenumber(input_path, output_path, howmany:int=0, sub1= None, sub2= None, sub3= None, excel_files=None):
+def reduce_filenumber(input_path, output_path, howmany, sub1= None, sub2= None, sub3= None, excel_files=None, meta_column_name=None, dataset_name=None):
     """
     # project: cov-19
     # project mentor: 
@@ -178,68 +180,91 @@ def reduce_filenumber(input_path, output_path, howmany:int=0, sub1= None, sub2= 
     # sub2= dictionary with the names of the second subfolder level
     # sub3= dictionary with the names of the second subfolder level
     # excel_files= dictionary with all excel files that have to be updated
+    # meta_column_name= string with name of the column in the excel files that contains the image names
+    # dataset_name= name of data set
     #  
     # success1= bool value, whether the function completed the task successful(True)
     #
     # copywrite section: ----------------------------------------------------------------------------------------------------------
     # 
     """
-    print(f"--- Starting reducing number of files in data set: {input_path} ")  
-    print(" under construction!!")
-    print(f" path of main data set: {input_path}")
-    print(f" path of combine data set: {output_path}")
-    print(f" subfolder for xrays: {pic_subf_xrays}")
-    print(f" subfolder for masks: {pic_subf_masks}")
     success1= False
-    from_paths= []  
-    
-    from_paths.append(os.path.join(combine_data_set_path, 'Lung Segmentation Data/Lung Segmentation Data'))     #>> create all the given paths of the to combine data set
-    #from_paths.append(os.path.join(combine_data_set_path, 'Infection Segmentation Data/Infection Segmentation Data'))     
-    
-    sub1= { 0: 'Train', 1: 'Test', 2: 'Val'}                                                                    #>> dictionary with the names of the first subfolder level
-    sub2= { 0: 'COVID-19', 1: 'Non-COVID', 2: 'Normal'}                                                         #>> dictionary with the names of the second subfolder level
-    sub3= { 0: 'images', 1: 'lung masks'}                                                                       #>> dictionary with the names of the second subfolder level
-
-    interim_path= os.path.join(combine_data_set_path + '_com')                                                  #>> create an interim path under the download folder to store interim data of the data set to combine
-    
-
-    try:                                                                                                        #>> delete the complete target folder before saving the recombined data
-        shutil.rmtree(interim_path)
-        print(f" ✅ Successfully deleted existing folder: {interim_path}")
+    # 
+    try:                                                                                                            #>> delete the output folder at the start of each run
+        shutil.rmtree(output_path)
+        print(f" ✅ Successfully deleted existing folder: {output_path}")
     except FileNotFoundError:
-        print(f" ℹ️ Folder did not exist, no deletion needed: {interim_path}")
+        print(f" ℹ️ Target folder did not exist, no deletion needed: {output_path}")
     except OSError as e:
         print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
         exit()
+        
+    excel_to_subfolder = {}
+    for excel_file in excel_files:                                                                                  #>> create the mapping from Excel filename to subfolder name 
+        base_name = excel_file.split('.')[0]                                                                        #>> Extract the base name from the each Excel file > no extension        
+        for sub_name in sub2.values():                                                                              #>> Find the corresponding subfolder name in sub2 dictionary values
+            if base_name in sub_name:
+                excel_to_subfolder[excel_file] = sub_name
+                break
+    print(f"--- Starting file reduction from: {input_path} to: {output_path}")
+    for metadata_file in excel_files:
+        try:
+            metadata_path = os.path.join(input_path, dataset_name, metadata_file)                                   #>> Construct the path to the Excel metadata file
+            df = pd.read_excel(metadata_path)                                                                       #>> read excel file           
+            subfolder_name = excel_to_subfolder.get(metadata_file)                                                  #>> Get the correct subfolder name for this category
+            if not subfolder_name:
+                print(f" ❌ Subfolder mapping not found for {metadata_file}")                                       #>> warn if no source files have been found
+                continue
+            
+            full_path_for_images = os.path.join(input_path, dataset_name, subfolder_name, sub3[0])
+            all_source_files = [f for f in os.listdir(full_path_for_images) if os.path.isfile(os.path.join(full_path_for_images, f))]            
+            if not all_source_files:                                                                                #>> warn if no source files have been found
+                print(f" ❌ No image files found in '{full_path_for_images}' ")
+                continue
 
-    for i0, path in enumerate(from_paths):                                                                      #>> for all given folder branches of the new data set                                                                      
-        for name3 in sub3.values():                                                                             #>> for all subfolders in level 3
-            for name2 in sub2.values():                                                                         #>> for all subfolders in level 2
-                for name1 in sub1.values():                                                                     #>> for all subfolders in level 1
-                    copy_p= os.path.join(path, name1, name2, name3)                                             #>> build the actual path which has to be copied
-                    
-                    all_files = [f for f in os.listdir(copy_p) ]                                                #>> Get all the files from copy_p folder
-                    if not all_files:                                                                           #>> if no files are in the actual folder
-                        print(f" ❌ No files found in '{copy_p}' ")
-                        return (success1)               
-                    total_files = len(all_files)                                                                #>> Calculate the number of total files in the folder
+            num_to_select = len(all_source_files) if howmany == 0 else min(howmany, len(all_source_files))          #>> select the number of files to keep from EACH folder
+            files_to_copy = random.sample(all_source_files, num_to_select)                                          #>> randomly select the files to copy from this list
 
-                    target_path= os.path.join(interim_path, path.split('/')[-1], name2, name3)                  #>> build the actual path which to which it has to be copied
-                     
-                    
-                     
-                    os.makedirs(target_path, exist_ok=True)                                                     #>> Create the target directory if it doesn't exist
-                    num1 = total_files if howmany == 0 else howmany                                             #>> define how many files of this folder shall be copied
-                    print(f"{'>'*10} copy {num1: 10.0f} files from: {copy_p}\n {' '*50}to>>>: {target_path}  ")
-                    copied_files= 0
-                    
-                    for filename in all_files[:num1]:                                                           #>> Copy num1 files from this subfolder 
-                        shutil.copy(os.path.join(copy_p, filename), target_path)
-                        copied_files += 1
-                    
-                    if (num1 == copied_files):                                                                  #>> safety check for copy success
-                        print(f" ✅ all: {num1} files successfully copied")
-                        success1= True
-                    else:
-                        print(f" ❌ file copy went wrong! from {num1} only {copied_files} have been copied\n")
+            dest_images_path = os.path.join(output_path, dataset_name, subfolder_name, sub3[0])                     #>> #>> Create the destination subfolders
+            dest_masks_path = os.path.join(output_path, dataset_name, subfolder_name, sub3[1])
+            dest_metadata_path = os.path.join(output_path, dataset_name, metadata_file)
+
+            os.makedirs(dest_images_path, exist_ok=True)                                                            #>> create the directories
+            os.makedirs(dest_masks_path, exist_ok=True)
+            
+            print(f" ✅ Processing {subfolder_name}: copy {num_to_select} files out of {len(all_source_files)}")            
+            for filename in files_to_copy:                                                                          #>> for all files in this folder
+                
+                source_image_path = os.path.join(input_path, dataset_name, subfolder_name, sub3[0], filename)       #>> build source paths for the image and its mask
+                source_mask_path = os.path.join(input_path, dataset_name, subfolder_name, sub3[1], filename)
+                
+                dest_image_path = os.path.join(dest_images_path, filename)                                          #>> Construct destination paths
+                dest_mask_path = os.path.join(dest_masks_path, filename)
+                
+                try:
+                    shutil.copy(source_image_path, dest_image_path)                                                 #>> Copy the image file
+                except FileNotFoundError:
+                    print(f" ⚠️ Warning: File: {filename} at path: {source_image_path} not found")
+                    continue
+                except Exception as e:
+                    print(f" ❌ Error copying image {filename}: {e}")
+                try:                                                                    
+                    shutil.copy(source_mask_path, dest_mask_path)                                                   #>> Copy the respective mask file
+                except FileNotFoundError:
+                    print(f" ⚠️ Warning: File: {filename} at path: {source_mask_path} not found")
+                    continue
+                except Exception as e:
+                    print(f"❌ Error copying mask {filename}: {e}")
+
+            base_names_to_keep = [os.path.splitext(f)[0] for f in files_to_copy]                                    #>> extraxt the base names for all files_to_copy            
+            df_reduced = df.loc[df[meta_column_name].isin(base_names_to_keep)].copy()                               #>> new dataFrame with only the excel rows of the files that are left over            
+            df_reduced.to_excel(dest_metadata_path, index=False)                                                    #>> Save the new, reduced metadata excel file
+            print(f" ✅ Successfully updated and saved metadata to: {dest_metadata_path}")
+                   
+        except FileNotFoundError:
+            print(f"❌ Metadata file not found: {metadata_file}. Skipping this category.")
+        except Exception as e:
+            print(f"❌ An error occurred while processing {metadata_file}: {e}")
+    
+    success1= True                  
     return (success1)

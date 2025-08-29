@@ -3,7 +3,7 @@
 # project mentor: 
 # project team: Rita, Nizar, Stephen
 # project kick off: 2025-08-11
-# verion: 2025-08-27
+# verion: 2025-08-29
 # Type: Main
 # Task: this is the main program for the covid-19 xray detection project
 # It is split in a cascade of task sections for the different steps. The section numbers are:
@@ -69,20 +69,22 @@ from src.data_check.manipulate_pics import augment_images
 
 
 # define the pathes to the raw and processed data -------------------------------------------------------------------------
-dataset_names = {0: r"tawsifurrahman/covid19-radiography-database"                 #>> define all URLs where to get raw data from, as many as you like and have time
-                 ,1: r"anasmohammedtahir/covidqu"}                     
-base_path_download= r"./data/download"                                              #>> path node for the downloaded original zip data, r for raw format
-base_path_raw_data = r"./data_min/raw/COVID-19_Radiography_Dataset"                     #>> path node to the RAW data
-#pic_subf_xrays= "images"                                                            # in which local subfolder are the xrays
-# pic_subf_masks= "masks"                                                             # in which local subfolder are the masks of the xrays
+dataset_names = {0: r"tawsifurrahman/covid19-radiography-database"                      #>> define all URLs where to get raw data from, as many as you like and have time
+                 ,1: r"anasmohammedtahir/covidqu"} 
+root_path= r"./data"                                                                    #>> path root node for the data sets                    
+base_path_download= os.path.join(root_path, "download")                                 #>> path node for the downloaded original zip data, r for raw format
+base_path_reduced = os.path.join(root_path, "download/raw0_reduced")                    #>> path node to the PREprocessed data
+dataset_name= 'COVID-19_Radiography_Dataset'                                            #>> name of main data set
+base_path_raw_data = os.path.join(root_path, 'raw', dataset_name )                      #>> path node to the RAW data
 metadata_files = ["COVID.metadata.xlsx", "Lung_Opacity.metadata.xlsx", "Normal.metadata.xlsx", "Viral Pneumonia.metadata.xlsx"]
-meta_column_name= "FILE NAME"                                                       #>> exact name of the column in metadata files where the pic name is stored
-base_path_preprocessed = r"./data_min/processed/1PreProc"                               #>> path node to the PREprocessed data 
-base_path_resized = r"./data_min/processed/2resized"                                    #>> path node to the resized picture data
-base_path_cropped = r"./data_min/processed/3maskcropped"                                #>> path node to the resized picture data
-base_path_normalized= r"./data_min/processed/4normalized"                               #>> path node to the normalized picture data 
-base_path_split= r"./data_min/processed/5split"                                         #>> path node to the splitted picture data 
-base_path_augmented= r"./data_min/processed/6augmented"                                 #>> path node to the created augmented picture data
+meta_column_name= "FILE NAME"                                                           #>> exact name of the column in metadata files where the pic name is stored
+base_path_preprocessed = os.path.join(root_path, "processed/1PreProc")                  #>> path node to the PREprocessed data
+
+base_path_resized = os.path.join(root_path, "processed/2resized")                       #>> path node to the resized picture data
+base_path_cropped = os.path.join(root_path, "processed/3maskcropped")                   #>> path node to the resized picture data
+base_path_normalized= os.path.join(root_path, "processed/4normalized")                  #>> path node to the normalized picture data 
+base_path_split= os.path.join(root_path, "processed/5split")                            #>> path node to the splitted picture data 
+base_path_augmented= os.path.join(root_path, "processed/6augmented")                    #>> path node to the created augmented picture data
 ext_normalized= '_normalized'                                                           #>> extension for normalized images (pngs)
 sub1= { 0: 'Train', 1: 'Test', 2: 'Val'}                                                #>> dictionary with the names of the subfolder names for data split
 sub2= { 0: 'COVID', 1: 'Lung_Opacity', 2: 'Normal', 3: 'Viral Pneumonia'}               #>> dictionary with the names of the categories of pics (names of category folders)
@@ -90,7 +92,7 @@ sub3= { 0: 'images', 1: 'masks'}                                                
 
 # select_section: select the modules of data preprocessing that shall be executed ---------------------------------------------------------
 reload_data= False                                                                  #>> switches the data reload from kaggle on=True or off=False
-reduce_data= False                                                                  #>> switches the reducing of the number of files of the data sets on=True or off=False
+reduce_data= True                                                                  #>> switches the reducing of the number of files of the data sets on=True or off=False
 recombine_data= False                                                               #>> switches the recombination of the second data set: COVID-QU-Ex on=True or off=False
 integrate_set= False                                                                #>> switches the integration of the COVID-QU-Ex data set on=True or off=False
 do_data_precheck= False                                                             #>> switches the data pre check on=True or off=False
@@ -122,7 +124,6 @@ if reload_data:
     for ii, url_target in enumerate(dataset_names.items()):
         data_set_paths.append(os.path.join(base_path_download, 'raw' + str(ii)) )                                           #>> create target path for respective raw data set
         success_downloads[ii]= online_data_download(data_set_paths[ii], url_target[1])
-        success_downloads[ii]= True  ## only for testing
         if not success_downloads[ii]:
             print(f" ❌ Direct download of new raw data from URL: {dataset_names[ii]} failed. Exiting the program.")
             exit()
@@ -141,24 +142,27 @@ else:
     print(f"\n ❌ Online download of raw data is switched off, set 'reload_data= True' if needed")
 
 
-# section 0-1: UNDER CONSTRUCTION take the online downloaded MAIN data set and copy only as many files from EACH subfolder as defined in "howmany" 
-#               to an new small data set folder this is for development purposes ONLY
+# section 0-1: UNDER CONSTRUCTION take the online downloaded MAIN data set and copy RANDOMLY only as many files from EACH subfolder as defined in "howmany" 
+#               to an new smaller data set folder. > this is for development purposes ONLY
 if reduce_data:                                                                                                             #>> when the integration of the COVID-QU-Ex is wanted
-    howmany= 100                                                                                                            #>> number of files from each subfolder, that shall be integrated, 0 means ALL !
+    howmany:int= 100                                                                                                        #>> number of files from each subfolder, that shall be integrated, 0 means ALL !
     success_reduce= False
     success[1]= False
-    main_data_set_path= (os.path.join(base_path_download, 'raw0') )                                                             #>> create source path for main raw data set
+    main_data_set_path= (os.path.join(base_path_download, 'raw0') )                                                         #>> create source path for main raw data set
+    #target_path= os.path.join(base_path_reduced, 'raw0_')
+    
     start_time[1] = time.time()
     
     print(f"\n ✅ {'='*46} start data reduction of data set: {dataset_names[0]} FOR DEVELOPMENT ONLY! ")
     
-    # success_reduce= reduce_filenumber(data_set_paths[0], data_set_paths[filenum], howmany, sub3)                          #>> keep ONLY the first "howmany" files of EACH subfolder
+    success_reduce= reduce_filenumber(main_data_set_path, base_path_reduced, howmany, sub1, sub2, sub3,                     #>> keep ONLY the first "howmany" files of EACH subfolder
+                                      metadata_files, meta_column_name, dataset_name)   
     if not success_reduce:
         print(f" ❌ data reduction of data set: {main_data_set_path} failed! Do in manually please")
-        success[0]= True        
+        success[1]= True        
     else:
         print(f"\n ✅ data reduction of data set successful: {main_data_set_path}")            
-        success[0]= True    
+        success[1]= True    
     
     end_time[1] = time.time()
     print(f"{' '*20} the reduction of the data set took: {(end_time[1] - start_time[1]):.4f} seconds.")
