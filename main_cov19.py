@@ -72,9 +72,8 @@ dataset_names = {0: r"tawsifurrahman/covid19-radiography-database"              
                  ,1: r"anasmohammedtahir/covidqu"}                     
 base_path_download= r"./data/download"                                              #>> path node for the downloaded original zip data, r for raw format
 base_path_raw_data = r"./data_min/raw/COVID-19_Radiography_Dataset"                     #>> path node to the RAW data
-pic_categories = ["COVID", "Lung_Opacity", "Normal", "Viral Pneumonia"]             #>> what categories of pics are there (names of folders)
-pic_subf_xrays= "images"                                                            # in which local subfolder are the xrays
-pic_subf_masks= "masks"                                                             # in which local subfolder are the masks of the xrays
+#pic_subf_xrays= "images"                                                            # in which local subfolder are the xrays
+# pic_subf_masks= "masks"                                                             # in which local subfolder are the masks of the xrays
 metadata_files = ["COVID.metadata.xlsx", "Lung_Opacity.metadata.xlsx", "Normal.metadata.xlsx", "Viral Pneumonia.metadata.xlsx"]
 meta_column_name= "FILE NAME"                                                       #>> exact name of the column in metadata files where the pic name is stored
 base_path_preprocessed = r"./data_min/processed/1PreProc"                               #>> path node to the PREprocessed data 
@@ -84,12 +83,12 @@ base_path_normalized= r"./data_min/processed/4normalized"                       
 base_path_split= r"./data_min/processed/5split"                                         #>> path node to the splitted picture data 
 base_path_augmented= r"./data_min/processed/6augmented"                                 #>> path node to the created augmented picture data
 ext_normalized= '_normalized'                                                       #>> extension for normalized images (pngs)
-sub1= { 0: 'Train', 1: 'Test', 2: 'Val'}                                            #>> dictionary with the names of the first subfolder level
-sub2= { 0: 'COVID', 1: 'Lung_Opacity', 2: 'Normal', 3: 'Viral Pneumonia'}           #>> dictionary with the names of the second subfolder level
-sub3= { 0: 'images', 1: 'masks'}                                                    #>> dictionary with the names of the second subfolder level
+sub1= { 0: 'Train', 1: 'Test', 2: 'Val'}                                            #>> dictionary with the names of the subfolder names for data split
+sub2= { 0: 'COVID', 1: 'Lung_Opacity', 2: 'Normal', 3: 'Viral Pneumonia'}           #>> dictionary with the names of the categories of pics (names of category folders)
+sub3= { 0: 'images', 1: 'masks'}                                                    #>> dictionary with the folder names of the images, masks, lung-masks etc.
 
 # select_section: select the modules of data preprocessing that shall be executed ---------------------------------------------------------
-reload_data= True                                                                  #>> switches the data reload from kaggle on=True or off=False
+reload_data= False                                                                  #>> switches the data reload from kaggle on=True or off=False
 reduce_data= False                                                                   #>> switches the reducing of the number of files of the data sets on=True or off=False
 integrate_set= False                                                                 #>> switches the integration of the COVID-QU-Ex data set on=True or off=False
 do_data_precheck= False                                                             #>> switches the data pre check on=True or off=False
@@ -105,7 +104,7 @@ augment_pics= False                                                             
 success = {0: False, 1: False, 2: False, 3: False, 4: False,                        #>> Dictionary to track the success(True) of each section
            5: False, 6: False, 7: False, 8: False, 9: False,
            10: False, 11: False, 12: False, 13: False }
-split_factor = {'train': 0.8, 'validation': 0.1, 'test': 0.1}                       #>> dictionary for the split factor 80% training, 10% validation, 10% testing
+split_factor = {sub1[0]: 0.8, sub1[2]: 0.1, sub1[1]: 0.1}                           #>> dictionary for the split factor 80% training, 10% validation, 10% testing
 start_time= np.zeros(100)                                                           #>> create vector to store the starttimes of all sections
 end_time= np.zeros(100)                                                             #>> create vector to store the endtimes of all sections
 
@@ -154,7 +153,7 @@ if reduce_data:                                                                 
     filenum= 1                                                                                                              #>> number of COVID-QU-Ex data set in dictionary
     print(f"\n ✅ {'='*46} start integrating COVID-QU-Ex data set: {dataset_names[filenum]} into main data set ")
     
-    success_reduce= reduce_filenumber(data_set_paths[0], data_set_paths[filenum], howmany, pic_subf_xrays, pic_subf_masks)      #>> copy "howmany" files of EACH subfolder
+    success_reduce= reduce_filenumber(data_set_paths[0], data_set_paths[filenum], howmany, sub3)      #>> copy "howmany" files of EACH subfolder
     if not success_reduce:
         print(f" ❌ automatic integration the downloaded data set: {data_set_paths[filenum]} failed! Do in manually please")
         success[0]= True        
@@ -169,7 +168,7 @@ else:
     print(f"\n ❌ integration of the COVID-QU-Ex data set is switched off, set 'integrate_set= True' if needed")
 
 # section 0-2: UNDER CONSTRUCTION take the preprocessed online downloaded COVID-QU-Ex data set and integrate it into as many files from EACH subfolder as defined in "howmany"
-# success_reduce= combine_covid_qu_ex(data_set_paths[0], data_set_paths[filenum], howmany, pic_subf_xrays, pic_subf_masks)
+# success_reduce= combine_covid_qu_ex(data_set_paths[0], data_set_paths[filenum], howmany, sub3)
 
 
 
@@ -188,8 +187,8 @@ if do_data_precheck:                                                            
     for mm, category in enumerate(sub2.values()):
         start_time[2] = time.time() 
         print(f"\n{'='*50} PRE-checks for category: {category} ")
-        xray_folder_raw = os.path.join(base_path_raw_data, category, pic_subf_xrays)                                    #>> build the paths to the data
-        masks_folder_raw = os.path.join(base_path_raw_data, category, pic_subf_masks)
+        xray_folder_raw = os.path.join(base_path_raw_data, category, sub3[0])                                    #>> build the paths to the data
+        masks_folder_raw = os.path.join(base_path_raw_data, category, sub3[1])
         metadata_file= os.path.join(base_path_raw_data, metadata_files[mm])
         try:
             metadata_df = pd.read_excel(metadata_file)                                                                  #>> load corresponding metadata file
@@ -220,8 +219,8 @@ if check_duplicates1:
     for mm, category in enumerate(sub2.values()):
         start_time[3] = time.time()
         print(f"\n{'>'*50} searching for duplicates in category: {category}")
-        xray_folder_raw = os.path.join(base_path_raw_data, category, pic_subf_xrays)
-        masks_folder_raw = os.path.join(base_path_raw_data, category, pic_subf_masks)
+        xray_folder_raw = os.path.join(base_path_raw_data, category, sub3[0])
+        masks_folder_raw = os.path.join(base_path_raw_data, category, sub3[1])
         metadata_file= os.path.join(base_path_raw_data, metadata_files[mm])
         try:
             metadata_df = pd.read_excel(metadata_file)                                                                      #>> load corresponding metadata file
@@ -234,8 +233,8 @@ if check_duplicates1:
         print(f"{' '*50} the check for duplicates for {category} took: {(end_time[50] - start_time[50]):.4f} seconds\n")
 
         # Define and create the paths to the PRE-PROCESSED data ------------------------------------------------------------------------------------
-        xray_folder_preprocessed = os.path.join(base_path_preprocessed, category, pic_subf_xrays)
-        masks_folder_preprocessed = os.path.join(base_path_preprocessed, category, pic_subf_masks)
+        xray_folder_preprocessed = os.path.join(base_path_preprocessed, category, sub3[0])
+        masks_folder_preprocessed = os.path.join(base_path_preprocessed, category, sub3[1])
         new_metadata_file= os.path.join(base_path_preprocessed, metadata_files[mm].split('.')[0] + '_preproc.xlsx')         #>> path + filename for cleaned Metadata file
         
         # copy all xray data from the raw folder to the preprocessed folder  WITHOUT any duplicates ------------------------------------------------
@@ -272,10 +271,10 @@ if resize_resolution:
     for mm, category in enumerate(sub2.values()):
         start_time[4] = time.time()
         print(f"\n{'>'*30} starting the resolution check and resizing of masks and xrays for: {category}        Go! and fetch a coffee!")
-        xray_folder_preprocessed = os.path.join(base_path_preprocessed, category, pic_subf_xrays)                           #>> construct the paths
-        masks_folder_preprocessed = os.path.join(base_path_preprocessed, category, pic_subf_masks)
-        xray_folder_resized = os.path.join(base_path_resized, category, pic_subf_xrays)                                     #>> construct the paths to resized pics
-        masks_folder_resized = os.path.join(base_path_resized, category, pic_subf_masks)
+        xray_folder_preprocessed = os.path.join(base_path_preprocessed, category, sub3[0])                           #>> construct the paths
+        masks_folder_preprocessed = os.path.join(base_path_preprocessed, category, sub3[1])
+        xray_folder_resized = os.path.join(base_path_resized, category, sub3[0])                                     #>> construct the paths to resized pics
+        masks_folder_resized = os.path.join(base_path_resized, category, sub3[1])
         old_metadata_file= os.path.join(base_path_preprocessed, metadata_files[mm].split('.')[0] + '_preproc.xlsx')         #>> path + filename for cleaned Metadata file
         new_metadata_file= os.path.join(base_path_resized, metadata_files[mm].split('.')[0] + '_resized.xlsx')              #>> path + filename for cleaned Metadata file
 
@@ -324,9 +323,9 @@ if crop_masks:                                                                  
     for mm, category in enumerate(sub2.values()):
         start_time[5] = time.time()
         print(f"\n{'>'*30} starting the cropping of the images with their masks for category: '{category}' Go! and fetch a coffee!")
-        xray_folder_resized = os.path.join(base_path_resized, category, pic_subf_xrays)                                     #>> construct the paths to the input images
-        masks_folder_resized = os.path.join(base_path_resized, category, pic_subf_masks)
-        xray_folder_cropped = os.path.join(base_path_cropped, category, pic_subf_xrays)                                     #>> construct the paths to processed pics
+        xray_folder_resized = os.path.join(base_path_resized, category, sub3[0])                                     #>> construct the paths to the input images
+        masks_folder_resized = os.path.join(base_path_resized, category, sub3[1])
+        xray_folder_cropped = os.path.join(base_path_cropped, category, sub3[0])                                     #>> construct the paths to processed pics
         
         success_crop_xrays[mm]= maskcrop_images(xray_folder_resized, masks_folder_resized, xray_folder_cropped, True)       #>> normalize the xrays to numpy arrays
         
@@ -350,8 +349,8 @@ if normalize_pics:                                                              
     for mm, category in enumerate(sub2.values()):
         start_time[6] = time.time()
         print(f"\n{'>'*30} starting the normalization of the images for category: '{category}' Go! and fetch a coffee!")
-        xray_folder_cropped = os.path.join(base_path_cropped, category, pic_subf_xrays)                                     #>> construct the paths
-        xray_folder_normalized = os.path.join(base_path_normalized, category, pic_subf_xrays)                               #>> construct the paths to normalized pics
+        xray_folder_cropped = os.path.join(base_path_cropped, category, sub3[0])                                     #>> construct the paths
+        xray_folder_normalized = os.path.join(base_path_normalized, category, sub3[0])                               #>> construct the paths to normalized pics
         
         success_norma_xrays[mm]= normalize_images(xray_folder_cropped, xray_folder_normalized, ext_normalized, True)        #>> normalize the xrays to numpy arrays               
        
@@ -375,10 +374,10 @@ if split_pics:                                                                  
     for mm, category in enumerate(sub2.values()):
         start_time[7] = time.time()
         print(f"\n{'>'*30} starting the data set splitting for category: '{category}' Go! and fetch a coffee!")
-        xray_folder_normalized = os.path.join(base_path_normalized, category, pic_subf_xrays)                               #>> construct the paths to normalized pics
-        xray_folder_split = os.path.join(base_path_split, category, pic_subf_xrays)                                         #>> define the path to the splitted data set        
+        xray_folder_normalized = os.path.join(base_path_normalized, category, sub3[0])                               #>> construct the paths to normalized pics
+        xray_folder_split = os.path.join(base_path_split, category, sub3[0])                                         #>> define the path to the splitted data set        
                 
-        success_split[mm] = split_data(xray_folder_normalized, xray_folder_split, split_factor, category, ext_normalized, True)   #>> Split data
+        success_split[mm] = split_data(xray_folder_normalized, xray_folder_split, split_factor, category, ext_normalized, sub1, True)   #>> Split data
         
         end_time[7]= time.time()
         print(f"{' '*50} the data split for {category} took: {(end_time[7] - start_time[7]):.4f} seconds.")
@@ -401,8 +400,8 @@ if augment_pics:
     for mm, category in enumerate(sub2.values()):
         start_time[8] = time.time()
         print(f"\n{'>'*30} starting the data set augmentation for category: '{category}' Go! and fetch a coffee!")
-        xray_folder_split = os.path.join(base_path_split, category, pic_subf_xrays, 'train')                                #>> define the path to the input folders 
-        xray_folder_augmented = os.path.join(base_path_augmented, category, pic_subf_xrays, 'train')                        #>> construct the path for the output data
+        xray_folder_split = os.path.join(base_path_split, category, sub3[0], sub1[0])                                       #>> define the path to the input folders 
+        xray_folder_augmented = os.path.join(base_path_augmented, category, sub3[0], sub1[0])                               #>> construct the path for the output data
 
         success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'flip_hori', True )                   #>> flip images hoizontal
         for ii in range(0,4,1):                                                                                             #>> do several rotations

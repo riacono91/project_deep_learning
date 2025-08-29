@@ -24,7 +24,7 @@ import shutil                                                                   
 
 def check_resolution(folder_path):
     """
-    Checks if all images in a folder have the same resolution
+    # Checks if all images in a folder have the same resolution
     # folder_path= complete folder name from where to check all the images
     # success1= bool value, whether the function completed the task successful(True)
     #
@@ -208,16 +208,18 @@ def normalize_images(input_folder, output_folder, ext_normalized, save_PNG):
     return(success1)
 
 
-def split_data(input_folder, output_folder, split_factor, category, ext_normalized, save_PNG):
+def split_data(input_folder, output_folder, split_factor, category, ext_normalized, sub1, save_PNG):
     """
     # this function takes all the numpy array files from input_folder splits them into training, validation and testing subfolders
     # according to the factor "splitfactor"
     # input_folder= complete xray folder name from where to copy the data from
     # output_folder= complete masks folder name from where to copy the data from
+    # split_factor= 3 dictionary with the splitfactors for train, validata and test data
     # category= string with the category name that is splitted
     # ext_normalized= string with the extension, that all normalized PNGs shall get
+    # sub1= dictionary with the names of the subfolder names for data split
     # save_PNG= boolean flag whether additionally to the created cropped numpy files the visible PNG shall be created
-    # split_factor= 3 dictionary with the splitfactors for train, validata and test data
+    # 
     # success1= bool value, whether the function completed the task successful(True) 
     #
     # returns: success1
@@ -232,8 +234,8 @@ def split_data(input_folder, output_folder, split_factor, category, ext_normaliz
     random.shuffle(all_files)                                                                                       #>> Shuffle the files to ensure a random distribution    
     
     total_files = len(all_files)                                                                                    #>> Calculate the number of total files for each split
-    train_count = int(total_files * split_factor['train'])                                                          #>> Calculate the number of training files
-    validation_count = int(total_files * split_factor['validation'])                                                #>> Calculate the number of validation files
+    train_count = int(total_files * split_factor[sub1[0]])                                                          #>> Calculate the number of training files
+    validation_count = int(total_files * split_factor[sub1[2]])                                                     #>> Calculate the number of validation files
     test_count = total_files - train_count - validation_count                                                       #>> remaining files go to the test set to avoid rounding errors  
       
     train_files = all_files[:train_count]                                                                           #>> put the first train_count files to the train data
@@ -249,20 +251,17 @@ def split_data(input_folder, output_folder, split_factor, category, ext_normaliz
         print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
         exit()
     
-    #train_folder = os.path.join(output_folder, 'train')                                                            #>> Define the 3 subfolder paths for the splitted data
-    #validation_folder = os.path.join(output_folder, 'validation')
-    #test_folder = os.path.join(output_folder, 'test')
     splits = {                                                                                                      #>> load the files of the different categories into a dictionary
-        'train': train_files,
-        'val': validation_files,
-        'test': test_files
+        sub1[0]: train_files,
+        sub1[2]: validation_files,
+        sub1[1]: test_files
     }
     for splitname in splits:                                                                                        #>> for all split categories create the subfolders 
         os.makedirs(os.path.join(output_folder, splitname), exist_ok=True)
     
-    print(f"--- splitting in training set: {len(train_files)} files ({split_factor['train'] * 100}%) \
-        validation set: {len(validation_files)} files ({split_factor['validation'] * 100}%)     \
-        test set: {len(test_files)} files ({split_factor['test'] * 100}%)")
+    print(f"--- splitting in training set: {len(train_files)} files ({split_factor[sub1[0]] * 100}%) \
+        validation set: {len(validation_files)} files ({split_factor[sub1[2]] * 100}%)     \
+        test set: {len(test_files)} files ({split_factor[sub1[1]] * 100}%)")
     try:        
         for splitname, filenames in splits.items():                                                                 #>> for each categroy in dictionary splits
             for filename in filenames:                                                                              #>> for each image in list filenames
@@ -411,6 +410,7 @@ def augment_images(input_folder, output_folder, how1, save_PNG, additional=0):
 
             if augmented_img is not None:                                                                       #>> if a augmented image has been created
                 output_path = os.path.join(output_folder, output_filename)
+                #print(" output_path: ", output_path)
                 np.save(output_path, augmented_img)
                 if save_PNG:                                                                                    #>> if the visible PNG shall be stored as well
                     output_png_filepath = os.path.join(output_folder, output_filename.split('.')[0] + '.png')
