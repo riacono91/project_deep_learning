@@ -20,6 +20,7 @@ import subprocess
 import kagglehub
 import shutil                                                                   #>> lib for higher-level file operations, copying and deleting entire directories etc
 import os                                                                       #>> lib to interact with the OP-system, creating directories, listing files etc
+from typing import List, Dict, Union
 
 
 def online_data_download(base_path_download, dataset_name):
@@ -70,122 +71,28 @@ def online_data_download(base_path_download, dataset_name):
     return(success1)
 
 
-
-def reduce_filenumber(input_path, output_path, sub1= None, sub2= None, sub3= None, excel_files=None, pic_subf_xrays=None, pic_subf_masks=None):
+def recombine_covid_qu_ex(input_path, help_sub1, help_sub2, help_sub3, sub_path_origin, sub_path_target, name_ext):
     """
     # project: cov-19
     # project mentor: 
     # project team: Rita, Nizar, Stephen
     # project kick off: 2025-08-29
-    # verion: 2025-08-28
+    # verion: 2025-08-29
     # Type: function
     # Task: this function takes the downloaded dataset from the COVID-QU-Ex Dataset and:
-    # a) recombines the train, test, val subfolders back into ./data/download/raw_COVID-QU-Ex folder tree with the
-    #       subfolders COVID-19, Non-COVID, Normal
-    # b) then renames the folder "lung masks" into "masks"
-    # c) then combines the raw data folder with the COVID-QU-Ex folder into a new folder tree with the root "raw_combined"
+    # a) takes the subfolder tree: Lung Segmentation Data of the COVID-QU-Ex Dataset only
+    # b) in this subfolder tree it recombines the train, test, val subfolders back into ./data/download/raw_COVID-QU-Ex folder tree with the
+    #       subfolders COVID-19, Non-COVID, Normal  
     # 
     # 
     # variables section: -------------------------------------------------------------------------------------------------------
-    # input_path= complete folder name root of data set folder tree to be copied
-    # output_path= complete folder name root where to copy resulting folder tree to
-    # howmany= number of files from each subfolder, that shall be copied, 0 means ALL !
-    # sub1= dictionary with the names of the first subfolder level
-    # sub2= dictionary with the names of the second subfolder level
-    # sub3= dictionary with the names of the second subfolder level
-    # pic_subf_xrays= in which local subfolder of the main data set are the xrays
-    # pic_subf_masks= in which local subfolder of the main data set are the masks
-    # 
-    # success1= bool value, whether the function completed the task successful(True)
-    #
-    # copywrite section: ----------------------------------------------------------------------------------------------------------
-    # 
-    """
-    print(f"--- Starting reducing number of files in data set: {input_path} ")  
-    print(" under construction!!")
-    print(f" path of main data set: {input_path}")
-    print(f" path of combine data set: {output_path}")
-    print(f" subfolder for xrays: {pic_subf_xrays}")
-    print(f" subfolder for masks: {pic_subf_masks}")
-    success1= False
-    from_paths= []
-  
-    
-    from_paths.append(os.path.join(combine_data_set_path, 'Lung Segmentation Data/Lung Segmentation Data'))     #>> create all the given paths of the to combine data set
-    #from_paths.append(os.path.join(combine_data_set_path, 'Infection Segmentation Data/Infection Segmentation Data'))     
-    
-    sub1= { 0: 'Train', 1: 'Test', 2: 'Val'}                                                                    #>> dictionary with the names of the first subfolder level
-    sub2= { 0: 'COVID-19', 1: 'Non-COVID', 2: 'Normal'}                                                         #>> dictionary with the names of the second subfolder level
-    sub3= { 0: 'images', 1: 'lung masks'}                                                                       #>> dictionary with the names of the second subfolder level
-
-    interim_path= os.path.join(combine_data_set_path + '_com')                                                  #>> create an interim path under the download folder to store interim data of the data set to combine
-    
-
-    try:                                                                                                        #>> delete the complete target folder before saving the recombined data
-        shutil.rmtree(interim_path)
-        print(f" ✅ Successfully deleted existing folder: {interim_path}")
-    except FileNotFoundError:
-        print(f" ℹ️ Folder did not exist, no deletion needed: {interim_path}")
-    except OSError as e:
-        print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
-        exit()
-
-    for i0, path in enumerate(from_paths):                                                                      #>> for all given folder branches of the new data set                                                                      
-        for name3 in sub3.values():                                                                             #>> for all subfolders in level 3
-            for name2 in sub2.values():                                                                         #>> for all subfolders in level 2
-                for name1 in sub1.values():                                                                     #>> for all subfolders in level 1
-                    copy_p= os.path.join(path, name1, name2, name3)                                             #>> build the actual path which has to be copied
-                    
-                    all_files = [f for f in os.listdir(copy_p) ]                                                #>> Get all the files from copy_p folder
-                    if not all_files:                                                                           #>> if no files are in the actual folder
-                        print(f" ❌ No files found in '{copy_p}' ")
-                        return (success1)               
-                    total_files = len(all_files)                                                                #>> Calculate the number of total files in the folder
-
-                    target_path= os.path.join(interim_path, path.split('/')[-1], name2, name3)                  #>> build the actual path which to which it has to be copied
-                     
-                    
-                     
-                    os.makedirs(target_path, exist_ok=True)                                                     #>> Create the target directory if it doesn't exist
-                    num1 = total_files if howmany == 0 else howmany                                             #>> define how many files of this folder shall be copied
-                    print(f"{'>'*10} copy {num1: 10.0f} files from: {copy_p}\n {' '*50}to>>>: {target_path}  ")
-                    copied_files= 0
-                    
-                    for filename in all_files[:num1]:                                                           #>> Copy num1 files from this subfolder 
-                        shutil.copy(os.path.join(copy_p, filename), target_path)
-                        copied_files += 1
-                    
-                    if (num1 == copied_files):                                                                  #>> safety check for copy success
-                        print(f" ✅ all: {num1} files successfully copied")
-                        success1= True
-                    else:
-                        print(f" ❌ file copy went wrong! from {num1} only {copied_files} have been copied\n")
-    return (success1)
-
-
-
-
-def combine_covid_qu_ex(main_dataset_path, combine_data_set_path, howmany=None, pic_subf_xrays=None, pic_subf_masks=None):
-    """
-    # project: cov-19
-    # project mentor: 
-    # project team: Rita, Nizar, Stephen
-    # project kick off: 2025-08-29
-    # verion: 2025-08-28
-    # Type: function
-    # Task: this function takes the downloaded dataset from the COVID-QU-Ex Dataset and:
-    # a) recombines the train, test, val subfolders back into ./data/download/raw_COVID-QU-Ex folder tree with the
-    #       subfolders COVID-19, Non-COVID, Normal
-    # b) then renames the folder "lung masks" into "masks"
-    # c) then combines the raw data folder with the COVID-QU-Ex folder into a new folder tree with the root "raw_combined"
-    # 
-    # 
-    # variables section: -------------------------------------------------------------------------------------------------------
-    # main_dataset_path= complete folder name root of data set folder tree to be copied
-    # combine_data_set_path= complete folder name root of folder tree of the data set that has to be integrated
-    # howmany= number of files from each subfolder, that shall be copied, 0 means ALL !
-    # pic_subf_xrays= in which local subfolder of the main data set are the xrays
-    # pic_subf_masks= in which local subfolder of the main data set are the masks
+    # input_path= complete folder root name of downloaded data set folder tree COVID-QU-Ex
+    # name_ext= string with the name extension of the new folder where the combined data shall be copied to
+    # help_sub1= dictionary with the names of the subfolder names for data split
+    # help_sub2= dictionary with the names of the categories of pics (names of category folders)
+    # help_sub3= dictionary with the folder names of the images, masks, lung-masks etc
+    # sub_path_origin= string with name of subpath that shall be recombined
+    # sub_path_target= string with name of subpath where to copy the data set to
     # 
     # success1= bool value, whether the function completed the task successful(True)
     #
@@ -203,14 +110,88 @@ def combine_covid_qu_ex(main_dataset_path, combine_data_set_path, howmany=None, 
     #
     """
     success1= False
-    from_paths= []
-    print(f"--- Starting combining data set:      {combine_data_set_path} ")  
+    print(f"--- Starting recombining data set:      {input_path} ")  
+    path= (os.path.join(input_path, sub_path_origin))                                                           #>> create the path where the data is, that shall be recombined    
+    interim_path= os.path.join(input_path + name_ext)                                                           #>> create main folder path under the download folder to store the recombined data set
+    print(f"path: {path}    sub_path_target: {sub_path_target}   interim_path:  {interim_path}  ")
+    try:                                                                                                        #>> delete the complete target folder before saving the recombined data
+        shutil.rmtree(interim_path)
+        print(f" ✅ Successfully deleted existing folder: {interim_path}")
+    except FileNotFoundError:
+        print(f" ℹ️ Folder did not exist, no deletion needed: {interim_path}")
+    except OSError as e:
+        print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
+        exit()
+                                      
+    for name3 in help_sub3.values():                                                                            #>> for all subfolders in level 3
+        for name2 in help_sub2.values():                                                                        #>> for all subfolders in level 2
+            for name1 in help_sub1.values():                                                                    #>> for all subfolders in level 1
+                copy_p= os.path.join(path, name1, name2, name3)                                                 #>> build the actual path which has to be copied
+                
+                all_files = [f for f in os.listdir(copy_p) ]                                                    #>> Get all the files from copy_p folder
+                if not all_files:                                                                               #>> if no files are in the actual folder
+                    print(f" ❌ No files found in '{copy_p}' ")
+                    return (success1)               
+                total_files = len(all_files)                                                                    #>> Calculate the number of total files in the folder
+
+                target_path= os.path.join(interim_path, sub_path_target, name2, name3)                          #>> build the actual path to which recombined data has to be copied                  
+                os.makedirs(target_path, exist_ok=True)                                                         #>> Create the target directory if it doesn't exist
+                print(f"{'>'*10} copy {total_files: 10.0f} files from: {copy_p}\n {' '*31}to>>>: {target_path}  ")
+                copied_files= 0
+                
+                for filename in all_files:                                                                      #>> Copy all files from this subfolder 
+                    shutil.copy(os.path.join(copy_p, filename), target_path)
+                    copied_files += 1
+                
+                if (total_files == copied_files):                                                               #>> safety check for copy success
+                    print(f" ✅ all: {total_files} files successfully copied")
+                    success1= True
+                else:
+                    print(f" ❌ file copy went wrong! from {total_files} only {copied_files} have been copied\n")
+    return (success1)
+
+
+  # b) then renames the folder "lung masks" into "masks"
+    # c) then combines the raw data folder with the COVID-QU-Ex folder into a new folder tree with the root "raw_combined"
+  
+
+
+def reduce_filenumber(input_path, output_path, howmany:int=0, sub1= None, sub2= None, sub3= None, excel_files=None):
+    """
+    # project: cov-19
+    # project mentor: 
+    # project team: Rita, Nizar, Stephen
+    # project kick off: 2025-08-18
+    # verion: 2025-08-29
+    # Type: function
+    # Task: 
+    # a) this function takes the downloaded main dataset and copies ONLY the FIRST howmany files of EACH subfolder and copies
+    #       those to the output_path folder tree with exact same subfolder structure
+    # b) updates all found excel image list files as well.
+    # 
+    # 
+    # variables section: -------------------------------------------------------------------------------------------------------
+    # input_path= complete folder name root of data set folder tree to be copied
+    # output_path= complete folder name root where to copy resulting folder tree to
+    # howmany= number of files from each subfolder, that shall be copied, 0 means ALL !
+    # sub1= dictionary with the names of the first subfolder level
+    # sub2= dictionary with the names of the second subfolder level
+    # sub3= dictionary with the names of the second subfolder level
+    # excel_files= dictionary with all excel files that have to be updated
+    #  
+    # success1= bool value, whether the function completed the task successful(True)
+    #
+    # copywrite section: ----------------------------------------------------------------------------------------------------------
+    # 
+    """
+    print(f"--- Starting reducing number of files in data set: {input_path} ")  
     print(" under construction!!")
-    print(f" path of main data set: {main_dataset_path}")
-    print(f" path of combine data set: {combine_data_set_path}")
+    print(f" path of main data set: {input_path}")
+    print(f" path of combine data set: {output_path}")
     print(f" subfolder for xrays: {pic_subf_xrays}")
     print(f" subfolder for masks: {pic_subf_masks}")
-
+    success1= False
+    from_paths= []  
     
     from_paths.append(os.path.join(combine_data_set_path, 'Lung Segmentation Data/Lung Segmentation Data'))     #>> create all the given paths of the to combine data set
     #from_paths.append(os.path.join(combine_data_set_path, 'Infection Segmentation Data/Infection Segmentation Data'))     
@@ -262,8 +243,3 @@ def combine_covid_qu_ex(main_dataset_path, combine_data_set_path, howmany=None, 
                     else:
                         print(f" ❌ file copy went wrong! from {num1} only {copied_files} have been copied\n")
     return (success1)
-
-
-
-  
-

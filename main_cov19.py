@@ -57,7 +57,8 @@ from src.data_check.data_precheck1 import check_duplicates
 from src.data_check.data_precheck1 import print_duplicates
 from src.data_check.data_precheck1 import copy_non_duplicates
 from src.data_check.online_data_download import online_data_download
-from src.data_check.online_data_download import combine_covid_qu_ex
+from src.data_check.online_data_download import recombine_covid_qu_ex
+from src.data_check.online_data_download import reduce_filenumber
 from src.data_check.manipulate_pics import check_resolution
 from src.data_check.manipulate_pics import resize_images
 from src.data_check.manipulate_pics import maskcrop_images
@@ -82,15 +83,16 @@ base_path_cropped = r"./data_min/processed/3maskcropped"                        
 base_path_normalized= r"./data_min/processed/4normalized"                               #>> path node to the normalized picture data 
 base_path_split= r"./data_min/processed/5split"                                         #>> path node to the splitted picture data 
 base_path_augmented= r"./data_min/processed/6augmented"                                 #>> path node to the created augmented picture data
-ext_normalized= '_normalized'                                                       #>> extension for normalized images (pngs)
-sub1= { 0: 'Train', 1: 'Test', 2: 'Val'}                                            #>> dictionary with the names of the subfolder names for data split
-sub2= { 0: 'COVID', 1: 'Lung_Opacity', 2: 'Normal', 3: 'Viral Pneumonia'}           #>> dictionary with the names of the categories of pics (names of category folders)
-sub3= { 0: 'images', 1: 'masks'}                                                    #>> dictionary with the folder names of the images, masks, lung-masks etc.
+ext_normalized= '_normalized'                                                           #>> extension for normalized images (pngs)
+sub1= { 0: 'Train', 1: 'Test', 2: 'Val'}                                                #>> dictionary with the names of the subfolder names for data split
+sub2= { 0: 'COVID', 1: 'Lung_Opacity', 2: 'Normal', 3: 'Viral Pneumonia'}               #>> dictionary with the names of the categories of pics (names of category folders)
+sub3= { 0: 'images', 1: 'masks'}                                                        #>> dictionary with the folder names of the images, masks, lung-masks etc.
 
 # select_section: select the modules of data preprocessing that shall be executed ---------------------------------------------------------
 reload_data= False                                                                  #>> switches the data reload from kaggle on=True or off=False
-reduce_data= False                                                                   #>> switches the reducing of the number of files of the data sets on=True or off=False
-integrate_set= False                                                                 #>> switches the integration of the COVID-QU-Ex data set on=True or off=False
+reduce_data= False                                                                  #>> switches the reducing of the number of files of the data sets on=True or off=False
+recombine_data= False                                                               #>> switches the recombination of the second data set: COVID-QU-Ex on=True or off=False
+integrate_set= False                                                                #>> switches the integration of the COVID-QU-Ex data set on=True or off=False
 do_data_precheck= False                                                             #>> switches the data pre check on=True or off=False
 check_duplicates1= False                                                            #>> switches the duplicates check on=True or off
 resize_resolution= False                                                            #>> switches the picture resolution resize function on=True or off
@@ -145,31 +147,58 @@ if reduce_data:                                                                 
     howmany= 100                                                                                                            #>> number of files from each subfolder, that shall be integrated, 0 means ALL !
     success_reduce= False
     success[1]= False
-    data_set_paths= []
-    for ii, url_target in enumerate(dataset_names.items()):
-        data_set_paths.append(os.path.join(base_path_download, 'raw' + str(ii)) )                                           #>> create target path for respective raw data set
+    main_data_set_path= (os.path.join(base_path_download, 'raw0') )                                                             #>> create source path for main raw data set
     start_time[1] = time.time()
     
-    filenum= 1                                                                                                              #>> number of COVID-QU-Ex data set in dictionary
-    print(f"\n ✅ {'='*46} start integrating COVID-QU-Ex data set: {dataset_names[filenum]} into main data set ")
+    print(f"\n ✅ {'='*46} start data reduction of data set: {dataset_names[0]} FOR DEVELOPMENT ONLY! ")
     
-    success_reduce= reduce_filenumber(data_set_paths[0], data_set_paths[filenum], howmany, sub3)      #>> copy "howmany" files of EACH subfolder
+    # success_reduce= reduce_filenumber(data_set_paths[0], data_set_paths[filenum], howmany, sub3)                          #>> keep ONLY the first "howmany" files of EACH subfolder
     if not success_reduce:
-        print(f" ❌ automatic integration the downloaded data set: {data_set_paths[filenum]} failed! Do in manually please")
+        print(f" ❌ data reduction of data set: {main_data_set_path} failed! Do in manually please")
         success[0]= True        
     else:
-        print(f"\n ✅ Success integrating data set: {data_set_paths[filenum]} into main data set")            
-        success[0]= True
-    
+        print(f"\n ✅ data reduction of data set successful: {main_data_set_path}")            
+        success[0]= True    
     
     end_time[1] = time.time()
-    print(f"{' '*20} the integration of the COVID-QU-Ex data set took: {(end_time[1] - start_time[1]):.4f} seconds.")
+    print(f"{' '*20} the reduction of the data set took: {(end_time[1] - start_time[1]):.4f} seconds.")
 else:
-    print(f"\n ❌ integration of the COVID-QU-Ex data set is switched off, set 'integrate_set= True' if needed")
+    print(f"\n ❌ reducing main data set is switched off, set 'reduce_data= True' if needed")
 
-# section 0-2: UNDER CONSTRUCTION take the preprocessed online downloaded COVID-QU-Ex data set and integrate it into as many files from EACH subfolder as defined in "howmany"
-# success_reduce= combine_covid_qu_ex(data_set_paths[0], data_set_paths[filenum], howmany, sub3)
+# section 0-2: take the online downloaded COVID-QU-Ex data and RECOMBINE all it splitted subfolder Train, Val, Test
+if recombine_data:                                                                                                          #>> when the recombination of the COVID-QU-Ex is wanted
+    success_recombine= False
+    data_set_paths= []
+    filenum= 0 
+    covid_qu_ex_path= (os.path.join(base_path_download, 'raw1'))                                                            #>> create origin path where to find the raw data of COVID-QU-Ex
+    start_time[55] = time.time()
+    help_sub1= { 0: 'Train', 1: 'Test', 2: 'Val'}                                                                           #>> dictionary with the names of the first subfolder level
+    help_sub2= { 0: 'COVID-19', 1: 'Non-COVID', 2: 'Normal'}                                                                #>> dictionary with the names of the second subfolder level
+    help_sub3= { 0: 'images', 1: 'lung masks'}                                                                              #>> dictionary with the names of the second subfolder level   
+    
+    print(f"\n ✅ {'='*46} start recombining the splitted COVID-QU-Ex data set: {dataset_names[filenum]}")
+    sub_path_origin= 'Lung Segmentation Data/Lung Segmentation Data'
+    sub_path_target= 'Lung Segmentation Data'
+    success_recombine= recombine_covid_qu_ex(covid_qu_ex_path, help_sub1, help_sub2, help_sub3, sub_path_origin, sub_path_target, '_recombined')
+    if not success_recombine:
+        print(f" ❌ recombination of the splitted data set: {covid_qu_ex_path} failed! Do in manually please")
+        success[1]= False        
+    else:
+        print(f"\n ✅ Success recombining data set: {covid_qu_ex_path}")            
+        success[1]= True    
+    
+    end_time[55] = time.time()
+    print(f"{' '*20} the recombination of the COVID-QU-Ex data set took: {(end_time[55] - start_time[55]):.4f} seconds.")
+else:
+    print(f"\n ❌ recombination of the COVID-QU-Ex data set is switched off, set 'recombine_data= True' if needed")
 
+
+# section 0-3: UNDER CONSTRUCTION take the RECOMBINED COVID-QU-Ex data and INTEGRATE it into the main data set
+if integrate_set:
+    print("The Integration of the RECOMBINED COVID-QU-Ex data is under construction")
+
+else:
+    print(f"\n ❌ Integration of COVID-QU-Ex data set is switched off, set 'integrate_set= True' if needed")
 
 
 #if __name__ == "__main__":
