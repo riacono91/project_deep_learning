@@ -77,8 +77,8 @@ second_dataset_name= 'Lung Segmentation Data/Lung Segmentation Data'            
 
 root_path= r"./data"                                                                    #>> path root node for the data sets                    
 base_path_download= os.path.join(root_path, "download")                                 #>> path node for the downloaded original zip data, r for raw format
-# base_path_reduced = os.path.join(root_path, "download/raw0_reduced")                    #>> path node to the PREprocessed data
-base_path_raw_data = os.path.join(root_path, 'raw', main_dataset_name )                      #>> path node to the RAW data
+# base_path_reduced = os.path.join(root_path, "download/raw0_reduced")                  #>> path node to the PREprocessed data
+base_path_raw_data = os.path.join(root_path, 'raw', main_dataset_name )                 #>> path node to the working RAW data
 metadata_files = ["COVID.metadata.xlsx", "Lung_Opacity.metadata.xlsx", "Normal.metadata.xlsx", "Viral Pneumonia.metadata.xlsx"]
 meta_column_name= "FILE NAME"                                                           #>> exact name of the column in metadata files where the pic name is stored
 base_path_preprocessed = os.path.join(root_path, "processed/1PreProc")                  #>> path node to the PREprocessed data
@@ -94,10 +94,10 @@ sub2= { 0: 'COVID', 1: 'Lung_Opacity', 2: 'Normal', 3: 'Viral Pneumonia'}       
 sub3= { 0: 'images', 1: 'masks'}                                                        #>> dictionary with the folder names of the images, masks, lung-masks etc.
 
 # select_section: select the modules of data preprocessing that shall be executed ---------------------------------------------------------
-reload_data= False                                                                  #>> switches the data reload from kaggle on=True or off=False
+reload_data= True                                                                  #>> switches the data reload from kaggle on=True or off=False
 reduce_data= True                                                                  #>> switches the reducing of the number of files of the data sets on=True or off=False
-recombine_data= False                                                               #>> switches the recombination of the second data set: COVID-QU-Ex on=True or off=False
-integrate_set= False                                                                #>> switches the integration of the COVID-QU-Ex data set on=True or off=False
+recombine_data= True                                                               #>> switches the recombination of the second data set: COVID-QU-Ex on=True or off=False
+integrate_set= True                                                                #>> switches the integration of the COVID-QU-Ex data set on=True or off=False
 do_data_precheck= False                                                             #>> switches the data pre check on=True or off=False
 check_duplicates1= False                                                            #>> switches the duplicates check on=True or off
 resize_resolution= False                                                            #>> switches the picture resolution resize function on=True or off
@@ -152,8 +152,7 @@ if reduce_data:                                                                 
     success_reduce= False
     success[1]= False
     main_data_set_path= os.path.join(base_path_download, 'raw0', main_dataset_name)                                         #>> create source path for main raw data set
-    target_path= os.path.join(base_path_download, 'raw0_reduced', main_dataset_name)                                        #>> create target path for reduced main raw data set
-    
+    target_path= os.path.join(base_path_download, 'raw0_reduced', main_dataset_name)                                        #>> create target path for reduced main raw data set    
     start_time[1] = time.time()
     
     print(f"\n{'='*46} start data reduction of data set: {dataset_names[0]} FOR DEVELOPMENT ONLY! ")
@@ -203,23 +202,27 @@ else:
 
 # section 0-3: under constructionn take the RECOMBINED COVID-QU-Ex data set and INTEGRATE as "howmany" random files of EACH category into the MAIN data set
 if integrate_set:                                                                                                           #>> when the recombination of the COVID-QU-Ex is wanted
+    start_time[55] = time.time()
     success_integrate= False
     howmany:int= 100                                                                                                        #>> number of files from each subfolder of COVID-QU-Ex, that shall be integrated, 0 means ALL !
-    filenum= 1 
-    covid_qu_ex_path= (os.path.join(base_path_download, 'raw1_recombined', 'Lung Segmentation Data'))                      #>> create origin path where to find the combined data of COVID-QU-Ex
-    total_dataset_path= (os.path.join(base_path_download, 'raw0_integrated', main_dataset_name))                           #>> create origin path of the MAIN data WITH integrated COVID-QU-Ex data
-    start_time[55] = time.time()
+    filenum= 1
+    main_dataset_path= os.path.join(base_path_download, 'raw0', main_dataset_name)                                          #>> create origin path where to find the downloaded MAIN raw data set
+    covid_qu_ex_path= (os.path.join(base_path_download, 'raw1_recombined', 'Lung Segmentation Data'))                       #>> create origin path where to find the combined data of COVID-QU-Ex
+    total_dataset_path= (os.path.join(base_path_download, 'raw0_integrated', main_dataset_name))                            #>> create origin path of the MAIN data WITH integrated COVID-QU-Ex data
     
     help_sub2= { 0: 'COVID-19', 1: 'Non-COVID', 2: 'Normal'}                                                                #>> dictionary with the names of the second subfolder level of COVID-QU-Ex
-    help_sub3= { 0: 'images', 1: 'lung masks'}                                                                              #>> dictionary with the names of the second subfolder level of COVID-QU-Ex  
+    help_sub3= { 0: 'images', 1: 'lung masks'}                                                                              #>> dictionary with the nmes of the second subfolder level of COVID-QU-Ex  
+    cross_reference_sub2= {'COVID-19': 'COVID', 'Non-COVID': 'Viral Pneumonia', 'Normal': 'Normal'}                         #>> define the cross references which category of COVID-QU-Ex goes to which of MAIN
+    cross_reference_sub3= {'images': 'images', 'lung masks': 'masks'}                                                       #>> define the cross references which sub category of COVID-QU-Ex goes to which of MAIN
     
     print(f"\n ✅ {'='*46} start integrating the recombined COVID-QU-Ex data set: {dataset_names[filenum]}")
-
-    success_integrate= integrate_covid_qu_ex(covid_qu_ex_path, total_dataset_path, howmany,                                 #>> call the function with all the folder structure info
-                                             sub2, sub3, metadata_files, meta_column_name,
-                                             help_sub2, help_sub3)
     
-    if not success_recombine:                                                                                               #>> check success
+    success_integrate= integrate_covid_qu_ex(main_dataset_path, covid_qu_ex_path, total_dataset_path, howmany,              #>> call the function with all the folder structure info
+                                             sub2, sub3, metadata_files, meta_column_name,
+                                             help_sub2, help_sub3,
+                                             cross_reference_sub2, cross_reference_sub3)
+    
+    if not success_integrate:                                                                                               #>> check success
         print(f" ❌ integration of the recombined data set: {covid_qu_ex_path} into: {main_dataset_name} failed!")
         success[1]= False        
     else:
