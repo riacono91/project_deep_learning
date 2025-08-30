@@ -41,7 +41,7 @@ def check_resolution(folder_path):
     first_image = cv2.imread(first_image_path)
     ref_res = first_image.shape[:2]                 #>> evaluate the height, width
 
-    print(f"\n--- Resolution Check for '{folder_path}' --- Reference resolution: {ref_res[1]}x{ref_res[0]} pixels")
+    print(f"--- Resolution Check for '{folder_path}' --- Reference resolution: {ref_res[1]}x{ref_res[0]} pixels")
 
     inconsistent_images = []
     for file_name in files[1:]:
@@ -53,11 +53,11 @@ def check_resolution(folder_path):
             inconsistent_images.append(file_name)
 
     if inconsistent_images:
-        print("❌ Resolution check failed! The follwing pictures in folder: {folder_path} have a different resolution:")
-        for img in inconsistent_images:
-            print(f"  - {img}")
+        print(f" ❌ Resolution check failed! The follwing pictures in folder: {folder_path} have a different resolution:\n")
+        #for img in inconsistent_images:
+        #    print(f"  - {img}")
     else:
-        print(" ✅ Resolution check passed! All images in folder: {folder_path} have the same resolution.")
+        print(f" ✅ Resolution check passed! All images in folder: {folder_path} have the same resolution\n")
         success1= True
     return(success1, current_res)
 

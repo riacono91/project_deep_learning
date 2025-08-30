@@ -94,25 +94,25 @@ sub2= { 0: 'COVID', 1: 'Lung_Opacity', 2: 'Normal', 3: 'Viral Pneumonia'}       
 sub3= { 0: 'images', 1: 'masks'}                                                        #>> dictionary with the folder names of the images, masks, lung-masks etc.
 
 # select_section: select the modules of data preprocessing that shall be executed ---------------------------------------------------------
-reload_data= True                                                                  #>> switches the data reload from kaggle on=True or off=False
-reduce_data= True                                                                  #>> switches the reducing of the number of files of the data sets on=True or off=False
-recombine_data= True                                                               #>> switches the recombination of the second data set: COVID-QU-Ex on=True or off=False
-integrate_set= True                                                                #>> switches the integration of the COVID-QU-Ex data set on=True or off=False
-do_data_precheck= False                                                             #>> switches the data pre check on=True or off=False
-check_duplicates1= False                                                            #>> switches the duplicates check on=True or off
-resize_resolution= False                                                            #>> switches the picture resolution resize function on=True or off
-crop_masks= False                                                                   #>> switches crop images with their masks function on=True or off
-normalize_pics= False                                                               #>> switches the xray normalization function on=True or off
-split_pics= False                                                                   #>> switches the data split function on=True or off
-augment_pics= False                                                                 #>> switches the augmentation of the images on=True or off
+reload_data= False                                                                      #>> switches the data reload from kaggle on=True or off=False
+reduce_data= False                                                                      #>> switches the reducing of the number of files of the data sets on=True or off=False
+recombine_data= False                                                                   #>> switches the recombination of the second data set: COVID-QU-Ex on=True or off=False
+integrate_set= False                                                                    #>> switches the integration of the COVID-QU-Ex data set on=True or off=False
+do_data_precheck= True                                                                  #>> switches the data pre check on=True or off=False
+check_duplicates1= True                                                                 #>> switches the duplicates check on=True or off
+resize_resolution= True                                                                 #>> switches the picture resolution resize function on=True or off
+crop_masks= True                                                                        #>> switches crop images with their masks function on=True or off
+normalize_pics= True                                                                    #>> switches the xray normalization function on=True or off
+split_pics= True                                                                        #>> switches the data split function on=True or off
+augment_pics= False                                                                     #>> switches the augmentation of the images on=True or off
 
 # define base variables
-success = {0: False, 1: False, 2: False, 3: False, 4: False,                        #>> Dictionary to track the success(True) of each section
+success = {0: False, 1: False, 2: False, 3: False, 4: False,                            #>> Dictionary to track the success(True) of each section
            5: False, 6: False, 7: False, 8: False, 9: False,
            10: False, 11: False, 12: False, 13: False }
-split_factor = {sub1[0]: 0.8, sub1[2]: 0.1, sub1[1]: 0.1}                           #>> dictionary for the split factor 80% training, 10% validation, 10% testing
-start_time= np.zeros(100)                                                           #>> create vector to store the starttimes of all sections
-end_time= np.zeros(100)                                                             #>> create vector to store the endtimes of all sections
+split_factor = {sub1[0]: 0.8, sub1[2]: 0.1, sub1[1]: 0.1}                               #>> dictionary for the split factor 80% training, 10% validation, 10% testing
+start_time= np.zeros(100)                                                               #>> create vector to store the starttimes of all sections
+end_time= np.zeros(100)                                                                 #>> create vector to store the endtimes of all sections
 
 # From here the real program starts -----------------------------------------------------------------------------------------------------------------
 # if __name__ == "__main__":
@@ -204,7 +204,7 @@ else:
 if integrate_set:                                                                                                           #>> when the recombination of the COVID-QU-Ex is wanted
     start_time[55] = time.time()
     success_integrate= False
-    howmany:int= 100                                                                                                        #>> number of files from each subfolder of COVID-QU-Ex, that shall be integrated, 0 means ALL !
+    howmany:int= 0                                                                                                        #>> number of files from each subfolder of COVID-QU-Ex, that shall be integrated, 0 means ALL !
     filenum= 1
     main_dataset_path= os.path.join(base_path_download, 'raw0', main_dataset_name)                                          #>> create origin path where to find the downloaded MAIN raw data set
     covid_qu_ex_path= (os.path.join(base_path_download, 'raw1_recombined', 'Lung Segmentation Data'))                       #>> create origin path where to find the combined data of COVID-QU-Ex
@@ -331,9 +331,9 @@ if resize_resolution:
     for mm, category in enumerate(sub2.values()):
         start_time[4] = time.time()
         print(f"\n{'>'*30} starting the resolution check and resizing of masks and xrays for: {category}        Go! and fetch a coffee!")
-        xray_folder_preprocessed = os.path.join(base_path_preprocessed, category, sub3[0])                           #>> construct the paths
+        xray_folder_preprocessed = os.path.join(base_path_preprocessed, category, sub3[0])                                  #>> construct the paths
         masks_folder_preprocessed = os.path.join(base_path_preprocessed, category, sub3[1])
-        xray_folder_resized = os.path.join(base_path_resized, category, sub3[0])                                     #>> construct the paths to resized pics
+        xray_folder_resized = os.path.join(base_path_resized, category, sub3[0])                                            #>> construct the paths to resized pics
         masks_folder_resized = os.path.join(base_path_resized, category, sub3[1])
         old_metadata_file= os.path.join(base_path_preprocessed, metadata_files[mm].split('.')[0] + '_preproc.xlsx')         #>> path + filename for cleaned Metadata file
         new_metadata_file= os.path.join(base_path_resized, metadata_files[mm].split('.')[0] + '_resized.xlsx')              #>> path + filename for cleaned Metadata file
@@ -344,15 +344,15 @@ if resize_resolution:
         os.makedirs(base_path_resized, exist_ok=True)                                                                       #>> create the new folder node
         shutil.copyfile(old_metadata_file, new_metadata_file)                                                               #>> copy the metadata file as is to the resized folder
         
-        if resol_xrays == resol_masks:                                                                                      #>> if resolution is same just copy all files as they are
-            correct_res.append(True)
-            print(f"\n ✅ resolution of masks and xrays of data set: {category} are EQUAL")
-            shutil.copytree(xray_folder_preprocessed, xray_folder_resized, dirs_exist_ok=True)
-            shutil.copytree(masks_folder_preprocessed, masks_folder_resized, dirs_exist_ok=True)
-            success_resol_xrays[mm]= True
-            success_resol_masks[mm]= True
-            print("✅ Copied files WITHOUT resizing to the 'resized' folders")           
-        elif resol_xrays is not None and resol_masks is not None:                                                           #>> Downsize the higher resolution to match the lower one
+        #if resol_xrays == resol_masks:                                                                                     #>> if resolution is same just copy all files as they are
+        #    correct_res.append(True)
+        #    print(f"\n ✅ resolution of masks and xrays of data set: {category} are EQUAL")
+        #    shutil.copytree(xray_folder_preprocessed, xray_folder_resized, dirs_exist_ok=True)
+         #   shutil.copytree(masks_folder_preprocessed, masks_folder_resized, dirs_exist_ok=True)
+        #    success_resol_xrays[mm]= True
+        #    success_resol_masks[mm]= True
+        #    print(f" ✅ Copied files WITHOUT resizing to the 'resized' folders")           
+        if resol_xrays is not None and resol_masks is not None:                                                             #>> Downsize the higher resolution to match the lower one
             target_resolution = min(resol_xrays, resol_masks)
             print(f" ❌ The resolution between xrays and masks for {category} differ! X-rays: {resol_xrays} Masks: {resol_masks} ")                          
             print(f"\n--- start resizing xrays and masks of category: '{category}' to a uniform resolution of {target_resolution}")
@@ -360,7 +360,7 @@ if resize_resolution:
             success_resol_masks[mm]= resize_images(masks_folder_preprocessed, masks_folder_resized, target_resolution)
             correct_res.append(True)
         else:                                                                                                               #>> if something went wrong
-            print(f"\n ❌ Skipping resizing for {category} due to inconsistent resolutions.")
+            print(f"\n ❌ Skipping resizing for {category} due to inconsistent resolutions")
 
         end_time[4] = time.time()
         print(f"{' '*50} resizing of all pictures of {category} took: {(end_time[4] - start_time[4]):.4f} seconds.")
