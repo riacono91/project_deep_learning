@@ -3,7 +3,7 @@
 # project mentor: 
 # project team: Rita, Nizar, Stephen
 # project kick off: 2025-08-11
-# verion: 2025-08-29
+# verion: 2025-08-30
 # Type: Main
 # Task: this is the main program for the covid-19 xray detection project
 # It is split in a cascade of task sections for the different steps. The section numbers are:
@@ -59,6 +59,7 @@ from src.data_check.data_precheck1 import copy_non_duplicates
 from src.data_check.online_data_download import online_data_download
 from src.data_check.online_data_download import recombine_covid_qu_ex
 from src.data_check.online_data_download import reduce_filenumber
+from src.data_check.online_data_download import integrate_covid_qu_ex
 from src.data_check.manipulate_pics import check_resolution
 from src.data_check.manipulate_pics import resize_images
 from src.data_check.manipulate_pics import maskcrop_images
@@ -70,12 +71,14 @@ from src.data_check.manipulate_pics import augment_images
 
 # define the pathes to the raw and processed data -------------------------------------------------------------------------
 dataset_names = {0: r"tawsifurrahman/covid19-radiography-database"                      #>> define all URLs where to get raw data from, as many as you like and have time
-                 ,1: r"anasmohammedtahir/covidqu"} 
+                 ,1: r"anasmohammedtahir/covidqu"}
+main_dataset_name= 'COVID-19_Radiography_Dataset'                                       #>> folder name of main data set
+second_dataset_name= 'Lung Segmentation Data/Lung Segmentation Data'                    #>> folder name of covid-qu-ex data set that we want to integrate
+
 root_path= r"./data"                                                                    #>> path root node for the data sets                    
 base_path_download= os.path.join(root_path, "download")                                 #>> path node for the downloaded original zip data, r for raw format
-base_path_reduced = os.path.join(root_path, "download/raw0_reduced")                    #>> path node to the PREprocessed data
-dataset_name= 'COVID-19_Radiography_Dataset'                                            #>> name of main data set
-base_path_raw_data = os.path.join(root_path, 'raw', dataset_name )                      #>> path node to the RAW data
+# base_path_reduced = os.path.join(root_path, "download/raw0_reduced")                    #>> path node to the PREprocessed data
+base_path_raw_data = os.path.join(root_path, 'raw', main_dataset_name )                      #>> path node to the RAW data
 metadata_files = ["COVID.metadata.xlsx", "Lung_Opacity.metadata.xlsx", "Normal.metadata.xlsx", "Viral Pneumonia.metadata.xlsx"]
 meta_column_name= "FILE NAME"                                                           #>> exact name of the column in metadata files where the pic name is stored
 base_path_preprocessed = os.path.join(root_path, "processed/1PreProc")                  #>> path node to the PREprocessed data
@@ -104,7 +107,6 @@ split_pics= False                                                               
 augment_pics= False                                                                 #>> switches the augmentation of the images on=True or off
 
 # define base variables
-# Dictionary to track the success of each step
 success = {0: False, 1: False, 2: False, 3: False, 4: False,                        #>> Dictionary to track the success(True) of each section
            5: False, 6: False, 7: False, 8: False, 9: False,
            10: False, 11: False, 12: False, 13: False }
@@ -114,6 +116,7 @@ end_time= np.zeros(100)                                                         
 
 # From here the real program starts -----------------------------------------------------------------------------------------------------------------
 # if __name__ == "__main__":
+start_time[99] = time.time()
 
 # section 0: in case fresh download of kaggle cov-19 data is neccessary, download the latest data set directly from kaagle
 if reload_data:
@@ -142,21 +145,21 @@ else:
     print(f"\n ❌ Online download of raw data is switched off, set 'reload_data= True' if needed")
 
 
-# section 0-1: UNDER CONSTRUCTION take the online downloaded MAIN data set and copy RANDOMLY only as many files from EACH subfolder as defined in "howmany" 
+# section 0-1: take the online downloaded MAIN data set and copy RANDOMLY only as many files from EACH subfolder as defined in "howmany" 
 #               to an new smaller data set folder. > this is for development purposes ONLY
 if reduce_data:                                                                                                             #>> when the integration of the COVID-QU-Ex is wanted
     howmany:int= 100                                                                                                        #>> number of files from each subfolder, that shall be integrated, 0 means ALL !
     success_reduce= False
     success[1]= False
-    main_data_set_path= (os.path.join(base_path_download, 'raw0') )                                                         #>> create source path for main raw data set
-    #target_path= os.path.join(base_path_reduced, 'raw0_')
+    main_data_set_path= os.path.join(base_path_download, 'raw0', main_dataset_name)                                         #>> create source path for main raw data set
+    target_path= os.path.join(base_path_download, 'raw0_reduced', main_dataset_name)                                        #>> create target path for reduced main raw data set
     
     start_time[1] = time.time()
     
-    print(f"\n ✅ {'='*46} start data reduction of data set: {dataset_names[0]} FOR DEVELOPMENT ONLY! ")
+    print(f"\n{'='*46} start data reduction of data set: {dataset_names[0]} FOR DEVELOPMENT ONLY! ")
     
-    success_reduce= reduce_filenumber(main_data_set_path, base_path_reduced, howmany, sub1, sub2, sub3,                     #>> keep ONLY the first "howmany" files of EACH subfolder
-                                      metadata_files, meta_column_name, dataset_name)   
+    success_reduce= reduce_filenumber(main_data_set_path, target_path, howmany, sub1, sub2, sub3,                           #>> keep ONLY the first "howmany" files of EACH subfolder
+                                      metadata_files, meta_column_name)   
     if not success_reduce:
         print(f" ❌ data reduction of data set: {main_data_set_path} failed! Do in manually please")
         success[1]= True        
@@ -175,16 +178,17 @@ if recombine_data:                                                              
     data_set_paths= []
     filenum= 0 
     covid_qu_ex_path= (os.path.join(base_path_download, 'raw1'))                                                            #>> create origin path where to find the raw data of COVID-QU-Ex
+    recombined_path= os.path.join(covid_qu_ex_path + '_recombined')                                                         #>> create main folder path under the download folder to store the recombined data set
     start_time[55] = time.time()
     help_sub1= { 0: 'Train', 1: 'Test', 2: 'Val'}                                                                           #>> dictionary with the names of the first subfolder level
     help_sub2= { 0: 'COVID-19', 1: 'Non-COVID', 2: 'Normal'}                                                                #>> dictionary with the names of the second subfolder level
     help_sub3= { 0: 'images', 1: 'lung masks'}                                                                              #>> dictionary with the names of the second subfolder level   
     
     print(f"\n ✅ {'='*46} start recombining the splitted COVID-QU-Ex data set: {dataset_names[filenum]}")
-    sub_path_origin= 'Lung Segmentation Data/Lung Segmentation Data'
+    sub_path_origin= second_dataset_name                                                                                    #>> define the subpaths for data set
     sub_path_target= 'Lung Segmentation Data'
-    success_recombine= recombine_covid_qu_ex(covid_qu_ex_path, help_sub1, help_sub2, help_sub3, sub_path_origin, sub_path_target, '_recombined')
-    if not success_recombine:
+    success_recombine= recombine_covid_qu_ex(covid_qu_ex_path, recombined_path, help_sub1, help_sub2, help_sub3, sub_path_origin, sub_path_target)
+    if not success_recombine:                                                                                               #>> check success of recombination
         print(f" ❌ recombination of the splitted data set: {covid_qu_ex_path} failed! Do in manually please")
         success[1]= False        
     else:
@@ -197,16 +201,36 @@ else:
     print(f"\n ❌ recombination of the COVID-QU-Ex data set is switched off, set 'recombine_data= True' if needed")
 
 
-# section 0-3: UNDER CONSTRUCTION take the RECOMBINED COVID-QU-Ex data and INTEGRATE it into the main data set
-if integrate_set:
-    print("The Integration of the RECOMBINED COVID-QU-Ex data is under construction")
+# section 0-3: under constructionn take the RECOMBINED COVID-QU-Ex data set and INTEGRATE as "howmany" random files of EACH category into the MAIN data set
+if integrate_set:                                                                                                           #>> when the recombination of the COVID-QU-Ex is wanted
+    success_integrate= False
+    howmany:int= 100                                                                                                        #>> number of files from each subfolder of COVID-QU-Ex, that shall be integrated, 0 means ALL !
+    filenum= 1 
+    covid_qu_ex_path= (os.path.join(base_path_download, 'raw1_recombined', 'Lung Segmentation Data'))                      #>> create origin path where to find the combined data of COVID-QU-Ex
+    total_dataset_path= (os.path.join(base_path_download, 'raw0_integrated', main_dataset_name))                           #>> create origin path of the MAIN data WITH integrated COVID-QU-Ex data
+    start_time[55] = time.time()
+    
+    help_sub2= { 0: 'COVID-19', 1: 'Non-COVID', 2: 'Normal'}                                                                #>> dictionary with the names of the second subfolder level of COVID-QU-Ex
+    help_sub3= { 0: 'images', 1: 'lung masks'}                                                                              #>> dictionary with the names of the second subfolder level of COVID-QU-Ex  
+    
+    print(f"\n ✅ {'='*46} start integrating the recombined COVID-QU-Ex data set: {dataset_names[filenum]}")
 
+    success_integrate= integrate_covid_qu_ex(covid_qu_ex_path, total_dataset_path, howmany,                                 #>> call the function with all the folder structure info
+                                             sub2, sub3, metadata_files, meta_column_name,
+                                             help_sub2, help_sub3)
+    
+    if not success_recombine:                                                                                               #>> check success
+        print(f" ❌ integration of the recombined data set: {covid_qu_ex_path} into: {main_dataset_name} failed!")
+        success[1]= False        
+    else:
+        print(f"\n ✅ Success integrating data set: {covid_qu_ex_path} into: {main_dataset_name}")            
+        success[1]= True    
+    
+    end_time[55] = time.time()
+    print(f"{' '*20} the integration of the COVID-QU-Ex data set took: {(end_time[55] - start_time[55]):.4f} seconds.")
 else:
     print(f"\n ❌ Integration of COVID-QU-Ex data set is switched off, set 'integrate_set= True' if needed")
 
-
-#if __name__ == "__main__":
-start_time[99] = time.time()
 
 # Organize Data: Structure your folders to clearly categorize sick and non-sick patients AND build the segmentation masks for all immages
 # Theese are binary (black&white) images that highlight the exact area of interest, >> this is already in the kaagle data
