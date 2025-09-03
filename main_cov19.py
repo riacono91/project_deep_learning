@@ -1,0 +1,532 @@
+"""
+# project: cov-19
+# project mentor: 
+# project team: Rita, Nizar, Stephen
+# project kick off: 2025-08-11
+# verion: 2025-08-30
+# Type: Main
+# Task: this is the main program for the covid-19 xray detection project
+# It is split in a cascade of task sections for the different steps. The section numbers are:
+# 0:    online download of raw data
+# 1:    create the masks file for each image  >> not neccessary already delivered
+# 2-4:  several data check&preparation steps
+# 5:    crop all of the remaining images with their respective masks
+# 6:    normalize the remaining xrays
+# 7:    split the data and create separate folders with training, test etc. data
+# 8:    data augmentation
+# ---------------------------------------------------------end of data preparation
+# tbd.: Create a Dataset
+# tbd.: model training
+# tbd.: analysis&interpretation
+# 
+#
+# variables section: -------------------------------------------------------------------------------------------------------
+#
+#
+# remark section: ----------------------------------------------------------------------------------------------------------
+# Each of the sections can be switched ON or OFF in the "select_section" according to the needs
+#
+# copywrite section: -------------------------------------------------------------------------------------------------------
+# all the xray etc. data used for this project are based on this two articles:
+#
+# -M.E.H. Chowdhury, T. Rahman, A. Khandakar, R. Mazhar, M.A. Kadir, Z.B. Mahbub, K.R. Islam, M.S. Khan, A. Iqbal, N. Al-Emadi, 
+# M.B.I. Reaz, M. T. Islam, 
+# “Can AI help in screening Viral and COVID-19 pneumonia?” IEEE Access, Vol. 8, 2020, pp. 132665 - 132676.
+#
+# -Rahman, T., Khandakar, A., Qiblawey, Y., Tahir, A., Kiranyaz, S., Kashem, S.B.A., Islam, M.T., Maadeed, S.A., Zughaier, S.M., 
+# Khan, M.S. and Chowdhury, M.E., 2020. 
+# Exploring the Effect of Image Enhancement Techniques on COVID-19 Detection using Chest X-ray Images. arXiv preprint arXiv:2012.02238.
+#
+"""
+#>> import everything from the src folder downward
+from src import *
+# import all neccessary libraries
+import numpy as np                                                               
+import pandas as pd
+import matplotlib.pyplot as plt
+import time                                                                     #>> lib enables a lot of time and timing functions
+import os                                                                       #>> lib to interact with the OP-system, creating directories, listing files etc
+import shutil                                                                   #>> lib for higher-level file operations, copying and deleting entire directories etc
+# import textwrap                                                               #>> lib 
+
+
+# import all neccessary project functions
+from src.data_check.data_precheck1 import check_coherence
+from src.data_check.data_precheck1 import check_pixels_blackwhite
+from src.data_check.data_precheck1 import check_duplicates
+from src.data_check.data_precheck1 import print_duplicates
+from src.data_check.data_precheck1 import copy_non_duplicates
+from src.data_check.online_data_download import online_data_download
+from src.data_check.online_data_download import recombine_covid_qu_ex
+from src.data_check.online_data_download import reduce_filenumber
+from src.data_check.online_data_download import integrate_covid_qu_ex
+from src.data_check.manipulate_pics import check_resolution
+from src.data_check.manipulate_pics import resize_images
+from src.data_check.manipulate_pics import maskcrop_images
+from src.data_check.manipulate_pics import normalize_images
+from src.data_check.manipulate_pics import split_data
+from src.data_check.manipulate_pics import augment_images
+#from src.data_check.data_precheck1 import delete_duplicates
+
+
+# define the pathes to the raw and processed data -------------------------------------------------------------------------
+dataset_names = {0: r"tawsifurrahman/covid19-radiography-database"                      #>> define all URLs where to get raw data from, as many as you like and have time
+                 ,1: r"anasmohammedtahir/covidqu"}
+main_dataset_name= 'COVID-19_Radiography_Dataset'                                       #>> folder name of main data set
+second_dataset_name= 'Lung Segmentation Data/Lung Segmentation Data'                    #>> folder name of covid-qu-ex data set that we want to integrate
+
+root_path= r"./data"                                                                    #>> path root node for the data sets                    
+base_path_download= os.path.join(root_path, "download")                                 #>> path node for the downloaded original zip data, r for raw format
+# base_path_reduced = os.path.join(root_path, "download/raw0_reduced")                  #>> path node to the PREprocessed data
+base_path_raw_data = os.path.join(root_path, 'raw', main_dataset_name )                 #>> path node to the working RAW data
+metadata_files = ["COVID.metadata.xlsx", "Lung_Opacity.metadata.xlsx", "Normal.metadata.xlsx", "Viral Pneumonia.metadata.xlsx"]
+meta_column_name= "FILE NAME"                                                           #>> exact name of the column in metadata files where the pic name is stored
+base_path_preprocessed = os.path.join(root_path, "processed/1PreProc")                  #>> path node to the PREprocessed data
+
+base_path_resized = os.path.join(root_path, "processed/2resized")                       #>> path node to the resized picture data
+base_path_cropped = os.path.join(root_path, "processed/3maskcropped")                   #>> path node to the resized picture data
+base_path_normalized= os.path.join(root_path, "processed/4normalized")                  #>> path node to the normalized picture data 
+base_path_split= os.path.join(root_path, "processed/5split")                            #>> path node to the splitted picture data 
+base_path_augmented= os.path.join(root_path, "processed/6augmented")                    #>> path node to the created augmented picture data
+ext_normalized= '_normalized'                                                           #>> extension for normalized images (pngs)
+sub1= { 0: 'Train', 1: 'Test', 2: 'Val'}                                                #>> dictionary with the names of the subfolder names for data split
+sub2= { 0: 'COVID', 1: 'Lung_Opacity', 2: 'Normal', 3: 'Viral Pneumonia'}               #>> dictionary with the names of the categories of pics (names of category folders)
+sub3= { 0: 'images', 1: 'masks'}                                                        #>> dictionary with the folder names of the images, masks, lung-masks etc.
+
+# select_section: select the modules of data preprocessing that shall be executed ---------------------------------------------------------
+reload_data= False                                                                      #>> switches the data reload from kaggle on=True or off=False
+reduce_data= False                                                                      #>> switches the reducing of the number of files of the data sets on=True or off=False
+recombine_data= False                                                                   #>> switches the recombination of the second data set: COVID-QU-Ex on=True or off=False
+integrate_set= False                                                                    #>> switches the integration of the COVID-QU-Ex data set on=True or off=False
+do_data_precheck= True                                                                  #>> switches the data pre check on=True or off=False
+check_duplicates1= True                                                                 #>> switches the duplicates check on=True or off
+resize_resolution= True                                                                 #>> switches the picture resolution resize function on=True or off
+crop_masks= True                                                                        #>> switches crop images with their masks function on=True or off
+normalize_pics= True                                                                    #>> switches the xray normalization function on=True or off
+split_pics= True                                                                        #>> switches the data split function on=True or off
+augment_pics= False                                                                     #>> switches the augmentation of the images on=True or off
+
+# define base variables
+success = {0: False, 1: False, 2: False, 3: False, 4: False,                            #>> Dictionary to track the success(True) of each section
+           5: False, 6: False, 7: False, 8: False, 9: False,
+           10: False, 11: False, 12: False, 13: False }
+split_factor = {sub1[0]: 0.8, sub1[2]: 0.1, sub1[1]: 0.1}                               #>> dictionary for the split factor 80% training, 10% validation, 10% testing
+start_time= np.zeros(100)                                                               #>> create vector to store the starttimes of all sections
+end_time= np.zeros(100)                                                                 #>> create vector to store the endtimes of all sections
+
+# From here the real program starts -----------------------------------------------------------------------------------------------------------------
+# if __name__ == "__main__":
+start_time[99] = time.time()
+
+# section 0: in case fresh download of kaggle cov-19 data is neccessary, download the latest data set directly from kaagle
+if reload_data:
+    success_downloads= np.zeros(len(dataset_names))
+    success[0]= False
+    data_set_paths= []
+    start_time[0] = time.time()
+    for ii, url_target in enumerate(dataset_names.items()):
+        data_set_paths.append(os.path.join(base_path_download, 'raw' + str(ii)) )                                           #>> create target path for respective raw data set
+        success_downloads[ii]= online_data_download(data_set_paths[ii], url_target[1])
+        if not success_downloads[ii]:
+            print(f" ❌ Direct download of new raw data from URL: {dataset_names[ii]} failed. Exiting the program.")
+            exit()
+        else:
+            print(f"\n ✅ Success downloading new raw data files from: {dataset_names[ii]} ")    
+        
+    if (success_downloads.all()== True):                                                                                    #>> final test whether all steps in this section have been successful
+        print(f"\n ✅ {'='*46} all {ii} data sets have been successful downloaded")
+        success[0]= True
+    else:
+        print(f" ❌ Error: something went wrong with online data set downloads, please check!")
+    
+    end_time[0] = time.time()
+    print(f"{' '*20} the download of the new raw datas took: {(end_time[0] - start_time[0]):.4f} seconds.")
+else:
+    print(f"\n ❌ Online download of raw data is switched off, set 'reload_data= True' if needed")
+
+
+# section 0-1: take the online downloaded MAIN data set and copy RANDOMLY only as many files from EACH subfolder as defined in "howmany" 
+#               to an new smaller data set folder. > this is for development purposes ONLY
+if reduce_data:                                                                                                             #>> when the integration of the COVID-QU-Ex is wanted
+    howmany:int= 100                                                                                                        #>> number of files from each subfolder, that shall be integrated, 0 means ALL !
+    success_reduce= False
+    success[1]= False
+    main_data_set_path= os.path.join(base_path_download, 'raw0', main_dataset_name)                                         #>> create source path for main raw data set
+    target_path= os.path.join(base_path_download, 'raw0_reduced', main_dataset_name)                                        #>> create target path for reduced main raw data set    
+    start_time[1] = time.time()
+    
+    print(f"\n{'='*46} start data reduction of data set: {dataset_names[0]} FOR DEVELOPMENT ONLY! ")
+    
+    success_reduce= reduce_filenumber(main_data_set_path, target_path, howmany, sub1, sub2, sub3,                           #>> keep ONLY the first "howmany" files of EACH subfolder
+                                      metadata_files, meta_column_name)   
+    if not success_reduce:
+        print(f" ❌ data reduction of data set: {main_data_set_path} failed! Do in manually please")
+        success[1]= True        
+    else:
+        print(f"\n ✅ data reduction of data set successful: {main_data_set_path}")            
+        success[1]= True    
+    
+    end_time[1] = time.time()
+    print(f"{' '*20} the reduction of the data set took: {(end_time[1] - start_time[1]):.4f} seconds.")
+else:
+    print(f"\n ❌ reducing main data set is switched off, set 'reduce_data= True' if needed")
+
+# section 0-2: take the online downloaded COVID-QU-Ex data and RECOMBINE all it splitted subfolder Train, Val, Test
+if recombine_data:                                                                                                          #>> when the recombination of the COVID-QU-Ex is wanted
+    success_recombine= False
+    data_set_paths= []
+    filenum= 0 
+    covid_qu_ex_path= (os.path.join(base_path_download, 'raw1'))                                                            #>> create origin path where to find the raw data of COVID-QU-Ex
+    recombined_path= os.path.join(covid_qu_ex_path + '_recombined')                                                         #>> create main folder path under the download folder to store the recombined data set
+    start_time[55] = time.time()
+    help_sub1= { 0: 'Train', 1: 'Test', 2: 'Val'}                                                                           #>> dictionary with the names of the first subfolder level
+    help_sub2= { 0: 'COVID-19', 1: 'Non-COVID', 2: 'Normal'}                                                                #>> dictionary with the names of the second subfolder level
+    help_sub3= { 0: 'images', 1: 'lung masks'}                                                                              #>> dictionary with the names of the second subfolder level   
+    
+    print(f"\n ✅ {'='*46} start recombining the splitted COVID-QU-Ex data set: {dataset_names[filenum]}")
+    sub_path_origin= second_dataset_name                                                                                    #>> define the subpaths for data set
+    sub_path_target= 'Lung Segmentation Data'
+    success_recombine= recombine_covid_qu_ex(covid_qu_ex_path, recombined_path, help_sub1, help_sub2, help_sub3, sub_path_origin, sub_path_target)
+    if not success_recombine:                                                                                               #>> check success of recombination
+        print(f" ❌ recombination of the splitted data set: {covid_qu_ex_path} failed! Do in manually please")
+        success[1]= False        
+    else:
+        print(f"\n ✅ Success recombining data set: {covid_qu_ex_path}")            
+        success[1]= True    
+    
+    end_time[55] = time.time()
+    print(f"{' '*20} the recombination of the COVID-QU-Ex data set took: {(end_time[55] - start_time[55]):.4f} seconds.")
+else:
+    print(f"\n ❌ recombination of the COVID-QU-Ex data set is switched off, set 'recombine_data= True' if needed")
+
+
+# section 0-3: under constructionn take the RECOMBINED COVID-QU-Ex data set and INTEGRATE as "howmany" random files of EACH category into the MAIN data set
+if integrate_set:                                                                                                           #>> when the recombination of the COVID-QU-Ex is wanted
+    start_time[55] = time.time()
+    success_integrate= False
+    howmany:int= 0                                                                                                        #>> number of files from each subfolder of COVID-QU-Ex, that shall be integrated, 0 means ALL !
+    filenum= 1
+    main_dataset_path= os.path.join(base_path_download, 'raw0', main_dataset_name)                                          #>> create origin path where to find the downloaded MAIN raw data set
+    covid_qu_ex_path= (os.path.join(base_path_download, 'raw1_recombined', 'Lung Segmentation Data'))                       #>> create origin path where to find the combined data of COVID-QU-Ex
+    total_dataset_path= (os.path.join(base_path_download, 'raw0_integrated', main_dataset_name))                            #>> create origin path of the MAIN data WITH integrated COVID-QU-Ex data
+    
+    help_sub2= { 0: 'COVID-19', 1: 'Non-COVID', 2: 'Normal'}                                                                #>> dictionary with the names of the second subfolder level of COVID-QU-Ex
+    help_sub3= { 0: 'images', 1: 'lung masks'}                                                                              #>> dictionary with the nmes of the second subfolder level of COVID-QU-Ex  
+    cross_reference_sub2= {'COVID-19': 'COVID', 'Non-COVID': 'Viral Pneumonia', 'Normal': 'Normal'}                         #>> define the cross references which category of COVID-QU-Ex goes to which of MAIN
+    cross_reference_sub3= {'images': 'images', 'lung masks': 'masks'}                                                       #>> define the cross references which sub category of COVID-QU-Ex goes to which of MAIN
+    
+    print(f"\n ✅ {'='*46} start integrating the recombined COVID-QU-Ex data set: {dataset_names[filenum]}")
+    
+    success_integrate= integrate_covid_qu_ex(main_dataset_path, covid_qu_ex_path, total_dataset_path, howmany,              #>> call the function with all the folder structure info
+                                             sub2, sub3, metadata_files, meta_column_name,
+                                             help_sub2, help_sub3,
+                                             cross_reference_sub2, cross_reference_sub3)
+    
+    if not success_integrate:                                                                                               #>> check success
+        print(f" ❌ integration of the recombined data set: {covid_qu_ex_path} into: {main_dataset_name} failed!")
+        success[1]= False        
+    else:
+        print(f"\n ✅ Success integrating data set: {covid_qu_ex_path} into: {main_dataset_name}")            
+        success[1]= True    
+    
+    end_time[55] = time.time()
+    print(f"{' '*20} the integration of the COVID-QU-Ex data set took: {(end_time[55] - start_time[55]):.4f} seconds.")
+else:
+    print(f"\n ❌ Integration of COVID-QU-Ex data set is switched off, set 'integrate_set= True' if needed")
+
+
+# Organize Data: Structure your folders to clearly categorize sick and non-sick patients AND build the segmentation masks for all immages
+# Theese are binary (black&white) images that highlight the exact area of interest, >> this is already in the kaagle data
+
+# section 2: check basic parameters for each given picture category ---------------------------------------------------------------------------------
+if do_data_precheck:                                                                                                    #>> if data precheck is wanted
+    success[2]= False
+    success_coherence= np.zeros(len(sub2))
+    success_blackW= np.zeros(len(sub2))
+    print(f"\n{'='*50} start PRE-checks {'='*83}")                                                                               
+    for mm, category in enumerate(sub2.values()):
+        start_time[2] = time.time() 
+        print(f"\n{'='*50} PRE-checks for category: {category} ")
+        xray_folder_raw = os.path.join(base_path_raw_data, category, sub3[0])                                    #>> build the paths to the data
+        masks_folder_raw = os.path.join(base_path_raw_data, category, sub3[1])
+        metadata_file= os.path.join(base_path_raw_data, metadata_files[mm])
+        try:
+            metadata_df = pd.read_excel(metadata_file)                                                                  #>> load corresponding metadata file
+        except FileNotFoundError:
+            print(f" ❌ Error: The metadata file '{metadata_file}' was not found. Please update the path in the script")
+            exit()        
+        success_coherence[mm]= check_coherence(xray_folder_raw, masks_folder_raw, metadata_df)                          #>> Check 1: Coherence
+        success_blackW[mm], inconsistent_masks= check_pixels_blackwhite(masks_folder_raw)                               #>> Check 2: that all masks pictures contain black and white only
+
+        end_time[2] = time.time()
+        print(f"{' '*50} the pre check for {category} took: {(end_time[2] - start_time[2]):.4f} seconds.")
+
+    if (success_coherence.all()== True and success_blackW.all()== True):                                                #>> final test whether all steps in this section have been successful
+        success[2]= True 
+        print(f"\n ✅ {'='*46} all PRE-checks for all categories successful")
+    else:
+        print(f" ❌ Error: something went wrong with basic checks of images, please check!")
+else:
+    print(f"\n ❌ data precheck is switched off, set 'do_data_precheck= True' if needed") 
+
+# section 3: check for duplicates AND copy the preprocessed data to the chosen folder node -------------------------------------------------------------------
+if check_duplicates1:
+    success[3]= False
+    success_copy_xrays= np.zeros(len(sub2))
+    success_copy_masks= np.zeros(len(sub2))
+    success_duplicates= np.zeros(len(sub2))
+    print(f"\n{'='*50} start Duplicate removal {'='*76}")
+    for mm, category in enumerate(sub2.values()):
+        start_time[3] = time.time()
+        print(f"\n{'>'*50} searching for duplicates in category: {category}")
+        xray_folder_raw = os.path.join(base_path_raw_data, category, sub3[0])
+        masks_folder_raw = os.path.join(base_path_raw_data, category, sub3[1])
+        metadata_file= os.path.join(base_path_raw_data, metadata_files[mm])
+        try:
+            metadata_df = pd.read_excel(metadata_file)                                                                      #>> load corresponding metadata file
+        except FileNotFoundError:
+            print(f" ❌ Error: The metadata file '{metadata_file}' was not found! Please update the path in the script")
+            exit()
+        start_time[50] = time.time()
+        success_duplicates[mm], duplicates= check_duplicates(masks_folder_raw)                                                  #>> check for duplicates and store them
+        end_time[50] = time.time()
+        print(f"{' '*50} the check for duplicates for {category} took: {(end_time[50] - start_time[50]):.4f} seconds\n")
+
+        # Define and create the paths to the PRE-PROCESSED data ------------------------------------------------------------------------------------
+        xray_folder_preprocessed = os.path.join(base_path_preprocessed, category, sub3[0])
+        masks_folder_preprocessed = os.path.join(base_path_preprocessed, category, sub3[1])
+        new_metadata_file= os.path.join(base_path_preprocessed, metadata_files[mm].split('.')[0] + '_preproc.xlsx')         #>> path + filename for cleaned Metadata file
+        
+        # copy all xray data from the raw folder to the preprocessed folder  WITHOUT any duplicates ------------------------------------------------
+        success_copy_xrays[mm], non_duplicate_files= copy_non_duplicates(duplicates, "xrays", xray_folder_raw, xray_folder_preprocessed)
+               
+        # copy all xray data from the raw folder to the preprocessed folder  WITHOUT any duplicates ------------------------------------------------
+        success_copy_masks[mm], non_duplicate_files= copy_non_duplicates(duplicates, "masks", masks_folder_raw, masks_folder_preprocessed)
+
+        # create corresponding metadata DataFrame without any duplicates. the .PNG extension has to be specially treated otherwise nothing is found in meta file
+        #cleaned_metadata_df = metadata_df[metadata_df[meta_column_name].isin(non_duplicate_files)]
+        cleaned_metadata_df = metadata_df[metadata_df[meta_column_name].str.strip().str.lower().isin([f.split('.')[0].lower() for f in non_duplicate_files])]
+        print(f"{'>'*10} Copying corresponding Metafile:{' '*14} {new_metadata_file} ")
+        cleaned_metadata_df.to_excel(new_metadata_file, index=False)                                                        #>> save the cleaned DataFrame to a new Excel 
+        
+        end_time[3] = time.time()
+        print(f"{' '*50} copying all non duplicates for {category} took: {(end_time[3] - start_time[3]):.4f} seconds.")
+    
+    if (success_copy_xrays.all()== True and success_copy_masks.all()== True ):                                              #>> final test whether all steps in this section have been successful
+        success[3]= True                                                                                                    
+        print(f"\n ✅ {'='*46} all duplicate images of all categories successfully removed")
+    else:
+        print(f" ❌ Error: something went wrong with duplicate check & removal, please check!")
+
+else:
+    print(f"\n ❌ duplicates check and data copying is switched off, set 'check_duplicates1= True' if needed")   
+   
+# section 4: check resolution, resize pics if neccessary and copy directly to a new sub folder of processed data --------------------------------------------
+if resize_resolution:
+    success[4]= False
+    success_resol_xrays= np.zeros(len(sub2))
+    success_resol_masks= np.zeros(len(sub2))
+    correct_res= []                                                                                                         #>> flag list whether the resolution is equal or not
+    print(f"\n{'='*50} start Resolution harmonization {'='*68}")                                            
+    for mm, category in enumerate(sub2.values()):
+        start_time[4] = time.time()
+        print(f"\n{'>'*30} starting the resolution check and resizing of masks and xrays for: {category}        Go! and fetch a coffee!")
+        xray_folder_preprocessed = os.path.join(base_path_preprocessed, category, sub3[0])                                  #>> construct the paths
+        masks_folder_preprocessed = os.path.join(base_path_preprocessed, category, sub3[1])
+        xray_folder_resized = os.path.join(base_path_resized, category, sub3[0])                                            #>> construct the paths to resized pics
+        masks_folder_resized = os.path.join(base_path_resized, category, sub3[1])
+        old_metadata_file= os.path.join(base_path_preprocessed, metadata_files[mm].split('.')[0] + '_preproc.xlsx')         #>> path + filename for cleaned Metadata file
+        new_metadata_file= os.path.join(base_path_resized, metadata_files[mm].split('.')[0] + '_resized.xlsx')              #>> path + filename for cleaned Metadata file
+
+        success_resol_xrays[mm], resol_xrays= check_resolution(xray_folder_preprocessed)                                    #>> check the resolution of the xrays
+        success_resol_masks[mm], resol_masks= check_resolution(masks_folder_preprocessed)                                   #>> check the resolution of the masks
+
+        os.makedirs(base_path_resized, exist_ok=True)                                                                       #>> create the new folder node
+        shutil.copyfile(old_metadata_file, new_metadata_file)                                                               #>> copy the metadata file as is to the resized folder
+        
+        #if resol_xrays == resol_masks:                                                                                     #>> if resolution is same just copy all files as they are
+        #    correct_res.append(True)
+        #    print(f"\n ✅ resolution of masks and xrays of data set: {category} are EQUAL")
+        #    shutil.copytree(xray_folder_preprocessed, xray_folder_resized, dirs_exist_ok=True)
+         #   shutil.copytree(masks_folder_preprocessed, masks_folder_resized, dirs_exist_ok=True)
+        #    success_resol_xrays[mm]= True
+        #    success_resol_masks[mm]= True
+        #    print(f" ✅ Copied files WITHOUT resizing to the 'resized' folders")           
+        if resol_xrays is not None and resol_masks is not None:                                                             #>> Downsize the higher resolution to match the lower one
+            target_resolution = min(resol_xrays, resol_masks)
+            print(f" ❌ The resolution between xrays and masks for {category} differ! X-rays: {resol_xrays} Masks: {resol_masks} ")                          
+            print(f"\n--- start resizing xrays and masks of category: '{category}' to a uniform resolution of {target_resolution}")
+            success_resol_xrays[mm]= resize_images(xray_folder_preprocessed, xray_folder_resized, target_resolution)        #>> call the downsize function
+            success_resol_masks[mm]= resize_images(masks_folder_preprocessed, masks_folder_resized, target_resolution)
+            correct_res.append(True)
+        else:                                                                                                               #>> if something went wrong
+            print(f"\n ❌ Skipping resizing for {category} due to inconsistent resolutions")
+
+        end_time[4] = time.time()
+        print(f"{' '*50} resizing of all pictures of {category} took: {(end_time[4] - start_time[4]):.4f} seconds.")
+
+    if (success_resol_xrays.all()== True and success_resol_masks.all()== True):                                             #>> final test whether all steps in this section have been successful  
+        success[4]= True
+        print(f"\n ✅ {'='*46} all images of all categories successfully resolution checked and harmonized")
+    else:
+        print(f" ❌ Error: something went wrong with the resolution harmonization, please check!")
+
+else:
+    print(f"\n ❌ Image resolution check and harmonization is switched off, set 'resize_resolution= True' if needed") 
+
+# section 5: crop the remaining xrays with theis masks before all following steps -----------------------------------------------------------------------------
+crop_masks
+if crop_masks:                                                                                                              #>> if normalization is wanted
+    success[5]= False
+    success_crop_xrays= np.zeros(len(sub2))
+    print(f"\n{'='*50} start mask cropping {'='*80}")
+    for mm, category in enumerate(sub2.values()):
+        start_time[5] = time.time()
+        print(f"\n{'>'*30} starting the cropping of the images with their masks for category: '{category}' Go! and fetch a coffee!")
+        xray_folder_resized = os.path.join(base_path_resized, category, sub3[0])                                     #>> construct the paths to the input images
+        masks_folder_resized = os.path.join(base_path_resized, category, sub3[1])
+        xray_folder_cropped = os.path.join(base_path_cropped, category, sub3[0])                                     #>> construct the paths to processed pics
+        
+        success_crop_xrays[mm]= maskcrop_images(xray_folder_resized, masks_folder_resized, xray_folder_cropped, True)       #>> normalize the xrays to numpy arrays
+        
+        end_time[5]= time.time()
+        print(f"{' '*50} the cropping of the images with their masks for {category} took: {(end_time[5] - start_time[5]):.4f} seconds.")
+
+    if (success_crop_xrays.all()== True):                                                                                   #>> final test whether all steps in this section have been successful
+        success[5]= True
+        print(f"\n ✅ {'='*46} all images of all categories successfully cropped with their masks")
+    else:
+        print(f" ❌ Error: something went wrong with the masks croping, please check!")
+
+else:
+    print(f"\n ❌ cropping of xrays is switched off, set 'crop_masks= True' if needed")
+
+# section 6: normalize (scale the pixel values from 0 to 1) for better model training ------------------------------------------------------------------------
+if normalize_pics:                                                                                                          #>> if normalization is wanted
+    success[6]= False
+    success_norma_xrays= np.zeros(len(sub2))
+    print(f"\n{'='*50} start Normalization {'='*80}")
+    for mm, category in enumerate(sub2.values()):
+        start_time[6] = time.time()
+        print(f"\n{'>'*30} starting the normalization of the images for category: '{category}' Go! and fetch a coffee!")
+        xray_folder_cropped = os.path.join(base_path_cropped, category, sub3[0])                                     #>> construct the paths
+        xray_folder_normalized = os.path.join(base_path_normalized, category, sub3[0])                               #>> construct the paths to normalized pics
+        
+        success_norma_xrays[mm]= normalize_images(xray_folder_cropped, xray_folder_normalized, ext_normalized, True)        #>> normalize the xrays to numpy arrays               
+       
+        end_time[6]= time.time()
+        print(f"{' '*50} the normalization for {category} took: {(end_time[6] - start_time[6]):.4f} seconds.")
+
+    if (success_norma_xrays.all()== True):                                                                                  #>> final test whether all steps in this section have been successful
+        success[6]= True 
+        print(f"\n ✅ {'='*46} all images of all categories successfully normalized. All normalized pictures are NUMPY ARRAYS now!")
+    else:
+        print(f" ❌ Error: something went wrong with the normalization, please check!")
+
+else:
+    print(f"\n ❌ normalization is switched off, set 'normalize_pics=True' if needed")
+
+# section 7: data splitting of xrays in train, test etc. data ----------------------------------------------------------------------------------------------
+if split_pics:                                                                                                              #>> if data set splitting is wanted
+    success[7]= False
+    success_split= np.zeros(len(sub2))
+    print(f"\n{'='*50} start data splitting {'='*80}")
+    for mm, category in enumerate(sub2.values()):
+        start_time[7] = time.time()
+        print(f"\n{'>'*30} starting the data set splitting for category: '{category}' Go! and fetch a coffee!")
+        xray_folder_normalized = os.path.join(base_path_normalized, category, sub3[0])                               #>> construct the paths to normalized pics
+        xray_folder_split = os.path.join(base_path_split, category, sub3[0])                                         #>> define the path to the splitted data set        
+                
+        success_split[mm] = split_data(xray_folder_normalized, xray_folder_split, split_factor, category, ext_normalized, sub1, True)   #>> Split data
+        
+        end_time[7]= time.time()
+        print(f"{' '*50} the data split for {category} took: {(end_time[7] - start_time[7]):.4f} seconds.")
+
+    if (success_split.all()== True):                                                                                        #>> final test whether all steps in this section have been successful
+        success[7]= True
+        print(f"\n ✅ {'='*46} data sets of all categories successfully splitted")
+    else:
+        print(f" ❌ Error: something went wrong with the data splitting, please check!")
+
+else:
+    print(f"\n ❌ data split is switched off, set 'split_pics= True' if needed")
+    
+# section 8: Data Augmentation: Creating new versions of images by applying transformations like ----------------------------------------------------------
+#               rotations or flips to enable a better model training
+if augment_pics:
+    success[8]= False
+    success_augment= np.zeros(len(sub2))
+    print(f"\n{'='*50} start Augmentation {'='*80}")
+    for mm, category in enumerate(sub2.values()):
+        start_time[8] = time.time()
+        print(f"\n{'>'*30} starting the data set augmentation for category: '{category}' Go! and fetch a coffee!")
+        xray_folder_split = os.path.join(base_path_split, category, sub3[0], sub1[0])                                       #>> define the path to the input folders 
+        xray_folder_augmented = os.path.join(base_path_augmented, category, sub3[0], sub1[0])                               #>> construct the path for the output data
+
+        success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'flip_hori', True )                   #>> flip images hoizontal
+        for ii in range(0,4,1):                                                                                             #>> do several rotations
+            angle1= np.random.randint(-20, 20)                                                                              #>> chose a random angle to rotate
+            success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'rotate', True, angle1 )          #>> rotate with angle1
+
+        for ii in range(0,4,1):                                                                                             #>> do several contrast changes
+            contrast1= np.round(np.random.uniform(0.5, 1.5), 4)                                                             #>> chose a random contrast factor
+            success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'contrast', True, contrast1)      #>> create new image set with contrast factor
+
+        for ii in range(0,4,1):                                                                                             #>> do several brightness changes
+            brightness1= np.round(np.random.uniform(-0.25, +0.25), 4)                                                       #>> chose a random brightness scale factor
+            success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'brightness', True, brightness1)  #>> create new image set with added delta value 
+
+        for ii in range(0,4,1):                                                                                             #>> do several zoom changes
+            zoom1= np.round(np.random.uniform(1.05, 1.3), 4)                                                                #>> chose a random zoom scale factor
+            success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'zoom', True, zoom1)              #>> create new zoomed image set
+
+        for ii in range(0,4,1):                                                                                             #>> do several crop changes
+            crop1= np.round(np.random.uniform(0.6, 0.95), 4)                                                                #>> chose a random crop portion factor (0<x<1)
+            success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'crop', True, crop1)              #>> create new cropped image set
+
+        end_time[8]= time.time()
+        print(f"{' '*50} the data augmentation for {category} took: {(end_time[8] - start_time[8]):.4f} seconds.")
+
+    if (success_augment.all()== True):                                                                                      #>> final test whether all steps in this section have been successful
+        success[8]= True
+        print(f"\n ✅ {'='*46} successfully generated augmentations of all images of all categories")
+    else:
+        print(f" ❌ Error: something went wrong with the image augmentation, please check!")
+else:
+    print(f"\n ❌ augmentation is switched off, set 'augment_pics= True' if needed")
+
+
+end_time99 = time.time()
+print(f"\n The whole program took {(end_time99 - start_time[99]):.4f} seconds.  This is the success vector: \n", success)
+
+
+"""
+Things that are not implemented yet:
+Data Augmentation: Creating new versions of your images by applying transformations like rotations or flips to make your model more robust.
+
+Create a Dataset: Use a library like tensorflow or pytorch to create a dataset that pairs each resized X-ray image 
+with its corresponding resized mask and a label (sick/non-sick)
+
+2. Model Architecture and Training
+Implement Segmentation Model: Train a segmentation model (e.g., a U-Net) to learn to identify the lung area in the 
+X-ray images using the masks as a guide. The model will output a segmented image that highlights the lungs.
+
+Implement Classification Model: Train a classification model (e.g., a pre-trained ResNet or VGG model) to classify the segmented 
+images as sick or non-sick.
+
+Combine Models: Create a combined architecture. First, a picture is segmented, then the segmented picture is classified as sick or not sick.
+
+Train the Combined Model: Train the combined model using the training set. Monitor the validation set to prevent overfitting. 
+Use a proper loss function for classification tasks (e.g., binary_crossentropy for two classes).
+
+3. Evaluation and Optimization
+Evaluate on Test Set: After training, evaluate the model's performance on the unseen test set to get a realistic measure of its 
+accuracy, precision, and recall.
+
+Confusion Matrix: Use a confusion matrix to understand the types of errors your model is making (e.g., confusing sick patients 
+for non-sick patients).
+
+Visualize Results: Create visualizations that show the original X-ray image, the predicted mask, and the classification result to 
+help you understand what the model is "seeing" and to find areas for improvement.
+
+"""

@@ -1,0 +1,42 @@
+Gemini:
+SR > Can you explain please, when you enhance the training image data set with different augmented image data, how this extra data is introduced 
+into the model training?
+G> There are two primary ways to introduce augmented data into a model's training process: offline augmentation and on-the-fly augmentation.
+Offline Augmentation
+In this method, you generate all the augmented images before you start training. Your manipulate_pics.py script is set up for this approach.
+How it works: You've already created the original dataset of cropped lung images. Your augment_images function will take each image from this 
+set and, for each one, create several new, slightly modified copies (e.g., flipped, rotated, zoomed). These new images are then saved to a new 
+folder on your disk.
+Pros and Cons:
+•	Pro: It's straightforward to implement and manage. Your complete dataset (original + augmented) is ready on your hard drive before training begins.
+•	Con: This can create a massive amount of data, consuming significant storage space. It also means the model sees the same set of augmented 
+images in every training epoch, which can be less effective than on-the-fly augmentation.
+________________________________________
+On-the-fly Augmentation
+This is the more advanced and preferred method, especially for large datasets. Instead of creating and saving new image files, the augmentation is 
+performed dynamically as the model is training.
+How it works: The model's data loader (e.g., Keras's ImageDataGenerator or PyTorch's DataLoader with torchvision.transforms) reads an original image 
+from disk. Before passing it to the model, the data loader applies a random set of transformations on the fly in memory. For each training epoch, a 
+new, unique set of augmented images is generated from the original dataset.
+Pros and Cons:
+•	Pro: It's highly memory efficient because you don't need to store multiple copies of each image. It also makes your model more robust because it 
+never sees the exact same augmented image twice, forcing it to learn more generalized features.
+•	Con: It can be slightly more complex to set up initially, but it is the standard for modern deep learning pipelines. It also requires more 
+processing power, though this is usually handled efficiently by the GPU.
+ 
+
+SR> so what do you think of this approach then: for the team project work every team mate needs a sound small development data base on their
+  own computers. Since we all don't have powerful GPUs available, I'll finish the offline augmentation function so, that each of the team can 
+  one time create an static offline local data set. With this we can continue to code and train the model quite efficient. Later in the more 
+  mature state of the project and for the final fine tuning we switch to the on-the-fly Augmentation ?
+G> This approach is highly recommended for collaborative projects where team members have different computational resources. 
+It allows everyone to contribute effectively without being limited by hardware constraints
+
+
+
+
+
+
+
+
+
