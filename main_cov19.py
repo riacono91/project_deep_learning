@@ -54,6 +54,7 @@ import shutil                                                                   
 from src.data_check.data_precheck1 import check_coherence
 from src.data_check.data_precheck1 import check_pixels_blackwhite
 from src.data_check.data_precheck1 import check_duplicates
+from src.data_check.data_precheck1 import check_duplicates2
 from src.data_check.data_precheck1 import print_duplicates
 from src.data_check.data_precheck1 import copy_non_duplicates
 from src.data_check.online_data_download import online_data_download
@@ -98,12 +99,12 @@ reload_data= False                                                              
 reduce_data= False                                                                      #>> switches the reducing of the number of files of the data sets on=True or off=False
 recombine_data= False                                                                   #>> switches the recombination of the second data set: COVID-QU-Ex on=True or off=False
 integrate_set= False                                                                    #>> switches the integration of the COVID-QU-Ex data set on=True or off=False
-do_data_precheck= True                                                                  #>> switches the data pre check on=True or off=False
+do_data_precheck= False                                                                  #>> switches the data pre check on=True or off=False
 check_duplicates1= True                                                                 #>> switches the duplicates check on=True or off
-resize_resolution= True                                                                 #>> switches the picture resolution resize function on=True or off
-crop_masks= True                                                                        #>> switches crop images with their masks function on=True or off
-normalize_pics= True                                                                    #>> switches the xray normalization function on=True or off
-split_pics= True                                                                        #>> switches the data split function on=True or off
+resize_resolution= False                                                                 #>> switches the picture resolution resize function on=True or off
+crop_masks= False                                                                        #>> switches crop images with their masks function on=True or off
+normalize_pics= False                                                                    #>> switches the xray normalization function on=True or off
+split_pics= False                                                                        #>> switches the data split function on=True or off
 augment_pics= False                                                                     #>> switches the augmentation of the images on=True or off
 
 # define base variables
@@ -200,7 +201,7 @@ else:
     print(f"\n ❌ recombination of the COVID-QU-Ex data set is switched off, set 'recombine_data= True' if needed")
 
 
-# section 0-3: under constructionn take the RECOMBINED COVID-QU-Ex data set and INTEGRATE as "howmany" random files of EACH category into the MAIN data set
+# section 0-3: take the RECOMBINED COVID-QU-Ex data set and INTEGRATE as "howmany" random files of EACH category into the MAIN data set
 if integrate_set:                                                                                                           #>> when the recombination of the COVID-QU-Ex is wanted
     start_time[55] = time.time()
     success_integrate= False
@@ -255,7 +256,7 @@ if do_data_precheck:                                                            
         except FileNotFoundError:
             print(f" ❌ Error: The metadata file '{metadata_file}' was not found. Please update the path in the script")
             exit()        
-        success_coherence[mm]= check_coherence(xray_folder_raw, masks_folder_raw, metadata_df)                          #>> Check 1: Coherence
+        success_coherence[mm]= check_coherence(xray_folder_raw, masks_folder_raw, metadata_df)                          #>> Check 1: that masks, xrays and excel entries match for EACH category
         success_blackW[mm], inconsistent_masks= check_pixels_blackwhite(masks_folder_raw)                               #>> Check 2: that all masks pictures contain black and white only
 
         end_time[2] = time.time()
@@ -269,33 +270,43 @@ if do_data_precheck:                                                            
 else:
     print(f"\n ❌ data precheck is switched off, set 'do_data_precheck= True' if needed") 
 
-# section 3: check for duplicates AND copy the preprocessed data to the chosen folder node -------------------------------------------------------------------
+# section 3-0: check for duplicates AND copy the preprocessed data WITHOUT the duplicates to the chosen folder node -------------------------------------------------
 if check_duplicates1:
     success[3]= False
     success_copy_xrays= np.zeros(len(sub2))
     success_copy_masks= np.zeros(len(sub2))
     success_duplicates= np.zeros(len(sub2))
-    print(f"\n{'='*50} start Duplicate removal {'='*76}")
-    for mm, category in enumerate(sub2.values()):
+    print(f"\n{'='*50} start Duplicate removal separately for each category {'='*30}")
+    for mm, category in enumerate(sub2.values()):                                                                           #>> for all categories of dataset
         start_time[3] = time.time()
         print(f"\n{'>'*50} searching for duplicates in category: {category}")
-        xray_folder_raw = os.path.join(base_path_raw_data, category, sub3[0])
+        xray_folder_raw = os.path.join(base_path_raw_data, category, sub3[0])                                               #>> create the input and output paths
         masks_folder_raw = os.path.join(base_path_raw_data, category, sub3[1])
-        metadata_file= os.path.join(base_path_raw_data, metadata_files[mm])
+        metadata_file= os.path.join(base_path_raw_data, metadata_files[mm])                                                 #>> path where the excel file is to be found
         try:
-            metadata_df = pd.read_excel(metadata_file)                                                                      #>> load corresponding metadata file
+            metadata_df = pd.read_excel(metadata_file)                                                                      #>> load corresponding excel metadata file
         except FileNotFoundError:
             print(f" ❌ Error: The metadata file '{metadata_file}' was not found! Please update the path in the script")
             exit()
         start_time[50] = time.time()
-        success_duplicates[mm], duplicates= check_duplicates(masks_folder_raw)                                                  #>> check for duplicates and store them
+        print("masks_folder_raw: ", masks_folder_raw)
+        success_duplicates[mm], duplicates= check_duplicates(masks_folder_raw)                                              #>> check for duplicates in the masks folder, because this is faster and store them
         end_time[50] = time.time()
         print(f"{' '*50} the check for duplicates for {category} took: {(end_time[50] - start_time[50]):.4f} seconds\n")
 
         # Define and create the paths to the PRE-PROCESSED data ------------------------------------------------------------------------------------
-        xray_folder_preprocessed = os.path.join(base_path_preprocessed, category, sub3[0])
-        masks_folder_preprocessed = os.path.join(base_path_preprocessed, category, sub3[1])
+        folder_preprocessed= os.path.join(base_path_preprocessed, category)
+        xray_folder_preprocessed = os.path.join(folder_preprocessed, sub3[0])
+        masks_folder_preprocessed = os.path.join(folder_preprocessed, sub3[1])
         new_metadata_file= os.path.join(base_path_preprocessed, metadata_files[mm].split('.')[0] + '_preproc.xlsx')         #>> path + filename for cleaned Metadata file
+        try:                                                                                                                #>> delete the target folder before cleaning duplicates
+            shutil.rmtree(folder_preprocessed)
+            print(f" ✅ Successfully deleted existing folder: {folder_preprocessed}")
+        except FileNotFoundError:
+            print(f" ℹ️ Folder did not exist, no deletion needed: {folder_preprocessed}")
+        except OSError as e:
+            print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
+            exit()
         
         # copy all xray data from the raw folder to the preprocessed folder  WITHOUT any duplicates ------------------------------------------------
         success_copy_xrays[mm], non_duplicate_files= copy_non_duplicates(duplicates, "xrays", xray_folder_raw, xray_folder_preprocessed)
@@ -311,15 +322,21 @@ if check_duplicates1:
         
         end_time[3] = time.time()
         print(f"{' '*50} copying all non duplicates for {category} took: {(end_time[3] - start_time[3]):.4f} seconds.")
-    
-    if (success_copy_xrays.all()== True and success_copy_masks.all()== True ):                                              #>> final test whether all steps in this section have been successful
+      
+    # Here starts the safety check for images that occor in more than ONE category, this would distort our model training ------------------------------------------
+    print(f"\n{'='*50} start safety check whether images occur in more than ONE category {'='*30}")
+    start_time[51] = time.time()
+    masks_folder_raw = os.path.join(base_path_preprocessed)                                                                 #>> create the input path to the duplicate checked folder    
+    success_crosscheck, duplicates= check_duplicates2(masks_folder_raw, sub2, sub3[1])                                      #>> cross-check for duplicates in all categories
+    end_time[51] = time.time()
+    print(f"{' '*50} the safety cross-check for duplicates over ALL categories took: {(end_time[51] - start_time[51]):.4f} seconds\n")
+    if (success_copy_xrays.all()== True and success_copy_masks.all()== True and success_crosscheck):                         #>> final test whether all steps in this section have been successful
         success[3]= True                                                                                                    
-        print(f"\n ✅ {'='*46} all duplicate images of all categories successfully removed")
+        print(f"\n ✅ {'='*46} all duplicate images and masks within EACH category successfully removed AND EACH images is unique")
     else:
-        print(f" ❌ Error: something went wrong with duplicate check & removal, please check!")
-
+        print(f" ❌ Error: something went wrong with duplicate check & removal for EACH category, please check!")
 else:
-    print(f"\n ❌ duplicates check and data copying is switched off, set 'check_duplicates1= True' if needed")   
+    print(f"\n ❌ duplicates check and removal per category is switched off, set 'check_duplicates1= True' if needed")   
    
 # section 4: check resolution, resize pics if neccessary and copy directly to a new sub folder of processed data --------------------------------------------
 if resize_resolution:
@@ -374,9 +391,9 @@ if resize_resolution:
 else:
     print(f"\n ❌ Image resolution check and harmonization is switched off, set 'resize_resolution= True' if needed") 
 
-# section 5: crop the remaining xrays with theis masks before all following steps -----------------------------------------------------------------------------
+# section 5: crop the remaining xrays with their masks before all following steps -----------------------------------------------------------------------------
 crop_masks
-if crop_masks:                                                                                                              #>> if normalization is wanted
+if crop_masks:                                                                                                              #>> if cropping is wanted
     success[5]= False
     success_crop_xrays= np.zeros(len(sub2))
     print(f"\n{'='*50} start mask cropping {'='*80}")
@@ -451,7 +468,7 @@ if split_pics:                                                                  
 else:
     print(f"\n ❌ data split is switched off, set 'split_pics= True' if needed")
     
-# section 8: Data Augmentation: Creating new versions of images by applying transformations like ----------------------------------------------------------
+# section 8: Data Offline Augmentation: Creating new versions of images by applying transformations like ----------------------------------------------------------
 #               rotations or flips to enable a better model training
 if augment_pics:
     success[8]= False
@@ -464,23 +481,23 @@ if augment_pics:
         xray_folder_augmented = os.path.join(base_path_augmented, category, sub3[0], sub1[0])                               #>> construct the path for the output data
 
         success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'flip_hori', True )                   #>> flip images hoizontal
-        for ii in range(0,4,1):                                                                                             #>> do several rotations
+        for ii in range(0,2,1):                                                                                             #>> do several rotations
             angle1= np.random.randint(-20, 20)                                                                              #>> chose a random angle to rotate
             success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'rotate', True, angle1 )          #>> rotate with angle1
 
-        for ii in range(0,4,1):                                                                                             #>> do several contrast changes
+        for ii in range(0,2,1):                                                                                             #>> do several contrast changes
             contrast1= np.round(np.random.uniform(0.5, 1.5), 4)                                                             #>> chose a random contrast factor
             success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'contrast', True, contrast1)      #>> create new image set with contrast factor
 
-        for ii in range(0,4,1):                                                                                             #>> do several brightness changes
+        for ii in range(0,2,1):                                                                                             #>> do several brightness changes
             brightness1= np.round(np.random.uniform(-0.25, +0.25), 4)                                                       #>> chose a random brightness scale factor
             success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'brightness', True, brightness1)  #>> create new image set with added delta value 
 
-        for ii in range(0,4,1):                                                                                             #>> do several zoom changes
+        for ii in range(0,2,1):                                                                                             #>> do several zoom changes
             zoom1= np.round(np.random.uniform(1.05, 1.3), 4)                                                                #>> chose a random zoom scale factor
             success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'zoom', True, zoom1)              #>> create new zoomed image set
 
-        for ii in range(0,4,1):                                                                                             #>> do several crop changes
+        for ii in range(0,2,1):                                                                                             #>> do several crop changes
             crop1= np.round(np.random.uniform(0.6, 0.95), 4)                                                                #>> chose a random crop portion factor (0<x<1)
             success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'crop', True, crop1)              #>> create new cropped image set
 
@@ -502,7 +519,6 @@ print(f"\n The whole program took {(end_time99 - start_time[99]):.4f} seconds.  
 
 """
 Things that are not implemented yet:
-Data Augmentation: Creating new versions of your images by applying transformations like rotations or flips to make your model more robust.
 
 Create a Dataset: Use a library like tensorflow or pytorch to create a dataset that pairs each resized X-ray image 
 with its corresponding resized mask and a label (sick/non-sick)

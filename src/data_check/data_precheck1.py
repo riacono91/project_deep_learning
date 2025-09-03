@@ -109,27 +109,28 @@ def print_duplicates(duplicates_dict):
 
 def check_duplicates(folder_path):
     """
-    # Checks a folder for duplicate files based on their SHA256 hash
-    # folder_path= the path in which the images are, that have to be checked
+    # Checks the folder folder_path for duplicate files based on their SHA256 hash
+    # returns:  success1 and dictionary of the found duplicate files
+    #
+    # # variables section: -------------------------------------------------------------------------------------------------------
+    # folder_path= the path in which the category subfolders are in which to look for duplicates
     # success1= bool value, whether the function completed the task successful(True)
     #
-    # returns:  success1 and dictionary of duplicate files
+    # remark section: ----------------------------------------------------------------------------------------------------------    
+    # 
+    #
     """
     success1= False
     print(f"--- starting Duplicate Check for: {' '*10}{folder_path} ")
     hashes = {}
     duplicates = {}    
-    files = [f for f in os.listdir(folder_path) if os.path.isfile(os.path.join(folder_path, f))]
-
-    for filename in files:
-        filepath = os.path.join(folder_path, filename)
+    files = [f for f in os.listdir(folder_path) if os.path.isfile(os.path.join(folder_path, f))]                    #>> create a list of all files in this folder_path
+    for filename in files:                                                                                          #>> for all files in list "files"
+        filepath = os.path.join(folder_path, filename)       
+        hasher = hashlib.sha256()                                                                                   #>> cryptographic hash (SHA256) for reliable duplicate detection
         
-        # Use a cryptographic hash (SHA256) for reliable duplicate detection
-        hasher = hashlib.sha256()
-        
-        # Read the file in chunks to handle large files efficiently
         with open(filepath, 'rb') as f:
-            while True:
+            while True:                                                                                             #>> Read the file in chunks (4096) to handle large files efficiently
                 chunk = f.read(4096)
                 if not chunk:
                     break
@@ -140,7 +141,7 @@ def check_duplicates(folder_path):
             if file_hash not in duplicates:
                 duplicates[file_hash] = [hashes[file_hash]]
             duplicates[file_hash].append(filename)
-            print(f"  - DUPLICATE FOUND: '{filename}' is a duplicate of '{hashes[file_hash]}'")
+            print(f"  - DUPLICATE FOUND: {filename:<40} is a duplicate of:   {hashes[file_hash]}")
         else:
             hashes[file_hash] = filename
     if not duplicates:
@@ -236,10 +237,79 @@ def copy_non_duplicates(duplicates_dict, data_name1, IN_folder, OUT_folder):
         shutil.copy(os.path.join(IN_folder, filename), OUT_folder)
         copied_files += 1
       
-    if (len(non_duplicate_files) == copied_files):                                                                       #>> safety check for copy success
+    if (len(non_duplicate_files) == copied_files):                                                                  #>> safety check for copy success
         print(f" ✅ all: {len(non_duplicate_files)} files successfully copied")
         success1= True
     else:
         print(f" ❌ file copy went wrong! from {len(non_duplicate_files)} only {copied_files} have been copied\n")
     return (success1, non_duplicate_files)
 
+
+
+def check_duplicates2(folder_path, categories1=None, subf_name=None):
+    """
+    # Checks the folder folder_path for duplicate files based on their SHA256 hash.
+    # When categories1 and the name of the subfolders subf_name is provided, it performs a cross-category search.
+    #
+    # Returns:
+    #    success1 (bool): True if the function completed successfully.
+    #    duplicates (dict): A dictionary of found duplicate files.
+    """
+    success1 = False
+    hashes = {}
+    duplicates = {}    
+    all_files = []    
+    if categories1:                                                                                                     #>> if categories are provided, then to cross-category-check       
+        for category_name in categories1.values():                                                                      #>> for all given categories
+            #print("category_name: ", category_name)
+            category_path = os.path.join(folder_path, category_name)                                                    #>> build path to category 
+            print(f"{'>'*10} collecting all files for cross-category duplicate check for: {category_name}")
+            if subf_name:                                                                                               #>> if subfolder name is given
+                subfolder_path = os.path.join(category_path, subf_name)                                                 #>> create complete path to subfolder
+                if os.path.isdir(subfolder_path):
+                    for filename in os.listdir(subfolder_path):                                                         #>> for all files in given subfolder
+                        filepath = os.path.join(subfolder_path, filename)                                               #>> build list of file paths to all files in this subfolder
+                        if os.path.isfile(filepath):                                                                    #>> if it is a valid file 
+                            all_files.append(filepath)                                                                  #>> append this file path to the list all_files
+                else:
+                    print(f"Warning: Subfolder '{subfolder_path}' not found >> skip it")
+            else:
+                print(f" ❌ Warning: 'subf_name' not provided! Can not cross-check: {category_name}")                   #>> if subf_name has not been provided then it can not cross-check
+    else:                                                                                                               #>> if NO categories are given, then just check in folder_path
+        print(f"{'>'*10} Performing single-folder duplicate check on folder: {folder_path}")
+        for filename in os.listdir(folder_path):                                                                        #>> for all files in given subfolder
+            filepath = os.path.join(folder_path, filename)                                                              #>> build list of file paths to all files in this folder
+            if os.path.isfile(filepath):
+                all_files.append(filepath)                                                                              #>> append this file path to the list all_files
+
+    print(f"{'>'*10} Collected: {len(all_files)} files to check. Check begins now:")
+    
+    for filepath in all_files:                                                                                          #>> iterates over full file paths
+        filename = os.path.basename(filepath)                                                                           #>> extract the file name from the whole path name
+        hasher = hashlib.sha256()                                                                                       #>> instantiate the hasher        
+        try:
+            with open(filepath, 'rb') as f:
+                while True:
+                    chunk = f.read(4096)                                                                                #>> Read the file in chunks (4096Bytes) to handle large files efficiently
+                    if not chunk:                                                                                       #>> if no further chunk is there > the whole file has been read
+                        break
+                    hasher.update(chunk)                                                                                #>> update the hash of the file(image) chunk by chunk
+            file_hash = hasher.hexdigest()                                                                              #>> finally build the hash for the whole file
+        except IOError:
+            print(f"Error: Could not read file '{filepath}'. Skipping.")
+            continue
+
+        if file_hash in hashes:                                                                                         #>> check whether the file hash is already in the hashes dictionary, if so it is a duplicate
+            if file_hash not in duplicates:                                                                             #>> if this hash is not already in the duplicates list, then it is the first duplicate found              
+                duplicates[file_hash] = [hashes[file_hash]]                                                             #>> for each found duplicate store ONE time its hash code                                                            
+            duplicates[file_hash].append(filepath)                                                                      #>> store the full path of the duplicate in list duplicates for later printing
+            print(f"  - DUPLICATE FOUND: '{filepath}' is a duplicate of '{hashes[file_hash]}'")
+        else:                                                                                                           #>> if not, then add this hash to the hashes dictionary
+            hashes[file_hash] = filepath
+
+    if not duplicates:
+        print(f" ✅ No duplicate files found")
+        success1 = True
+    else:
+        print(f" ❌ Critical situation! This number of images: {len(duplicates)} are duplicate in DIFFERENT categories")    
+    return (success1, duplicates)
