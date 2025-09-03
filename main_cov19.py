@@ -479,7 +479,7 @@ if augment_pics:
         print(f"\n{'>'*30} starting the data set augmentation for category: '{category}' Go! and fetch a coffee!")
         xray_folder_split = os.path.join(base_path_split, category, sub3[0], sub1[0])                                       #>> define the path to the input folders 
         xray_folder_augmented = os.path.join(base_path_augmented, category, sub3[0], sub1[0])                               #>> construct the path for the output data
-
+        np.random.seed(42)                                                                                                  #>> choose a start value (seed) for randomization
         success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'flip_hori', True )                   #>> flip images hoizontal
         for ii in range(0,2,1):                                                                                             #>> do several rotations
             angle1= np.random.randint(-20, 20)                                                                              #>> chose a random angle to rotate

@@ -222,6 +222,7 @@ def reduce_filenumber(input_path, output_path, howmany, sub1= None, sub2= None, 
                 continue
 
             num_to_select = len(all_source_files) if howmany == 0 else min(howmany, len(all_source_files))          #>> select the number of files to keep from EACH folder
+            random.seed(42)                                                                                         #>> choose a start value (seed) for randomization
             files_to_copy = random.sample(all_source_files, num_to_select)                                          #>> randomly select the files to copy from this list
 
             dest_images_path = os.path.join(output_path, subfolder_name, sub3[0])                                   #>> #>> Create the destination subfolders
@@ -355,6 +356,7 @@ def integrate_covid_qu_ex(input_path1, input_path2, output_path, howmany, sub2= 
                 continue               
             total_files = len(all_source_files)                                                                     #>> Calculate the number of total files in the folder
             num_to_select = len(all_source_files) if howmany == 0 else min(howmany, len(all_source_files))          #>> select the number of files to keep from EACH folder
+            random.seed(42)                                                                                         #>> choose a start value (seed) for randomization
             files_to_copy = random.sample(all_source_files, num_to_select)                                          #>> randomly select the files to copy from this list
             
             os.makedirs(target_path, exist_ok=True)                                                                 #>> Create the target directory if it doesn't exist
