@@ -116,7 +116,7 @@ help_sub3= { 0: 'images', 1: 'lung masks'}                                      
 download_data= False                                                                    #>> switches the data reload from kaggle on=True or off=False
 # ------------------------- here are the switches to create the RAW data set, ALL 3 steps must be performed to create a valid RAW data set !!!
 unsplit_data= False                                                                      #>> switches the recombination of the splitted second data set: COVID-QU-Ex on=True or off=False
-recategorize_data= False                                                                 #>> switches the combine and rearrangement of the categories of the MAIN data set on=True or off=False                   
+recategorize_data= False                                                                #>> switches the combine and rearrangement of the categories of the MAIN data set on=True or off=False                   
 combine_sets= False                                                                    #>> switches the integration of the COVID-QU-Ex data into MAIN set on=True or off=False
 # ------------------------- here is the switch to create an extra smaller raw_combined_reduced data set from the maximum RAW data set
 reduce_data= False                                                                      #>> switches the reducing of the number of files of the data sets on=True or off=False
@@ -127,8 +127,8 @@ resize_resolution= False                                                        
 crop_masks= False                                                                        #>> switches crop images with their masks function on=True or off
 normalize_pics= False                                                                    #>> switches the xray normalization function on=True or off
 split_pics= False                                                                        #>> switches the data split function on=True or off
-balance_brightness= False                                                                #>> switches the brightness balancing of the images on=True or off
-augment_pics= True                                                                     #>> switches the augmentation of the images on=True or off
+balance_brightness= True                                                                #>> switches the brightness balancing of the images on=True or off
+augment_pics= False                                                                     #>> switches the augmentation of the images on=True or off
 # ################################################################################################################################################################
 
 # define base variables
