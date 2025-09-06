@@ -230,7 +230,8 @@ def split_data(input_folder, output_folder, split_factor, category, ext_normaliz
         print(f" ❌ No .npy files found in '{input_folder}' Skipping data split")
         return (success1)
 
-    print(f"--- Starting data split operation for:      {len(all_files)} files")    
+    print(f"--- Starting data split operation for:      {len(all_files)} files")
+    random.seed(42)                                                                                                 #>> set the base value for randomization 
     random.shuffle(all_files)                                                                                       #>> Shuffle the files to ensure a random distribution    
     
     total_files = len(all_files)                                                                                    #>> Calculate the number of total files for each split
@@ -394,6 +395,7 @@ def augment_images(input_folder, output_folder, how1, save_PNG, additional=0):
                 if (new_rows > rows or new_rows <=0) or (new_cols > cols or new_cols <=0):                      #>> check whether the crop factor has been choosen right
                     print("❌ Crop size is NOT in the images dimension bounds, adjust crop factor")
                     exit()
+                np.random.seed(42)                                                                              #>> choose a start value (seed) for randomization
                 start_row = np.random.randint(0, rows - new_rows + 1)                                           #>> randomly select the lower left start corner of crop box
                 start_col = np.random.randint(0, cols - new_cols + 1)
 
@@ -504,7 +506,8 @@ def dual_split_data(xray_input_folder, mask_input_folder, xray_output_folder, ma
         print(f" ❌ No .npy files found in '{xray_input_folder}' Skipping data split.")
         return (success1)
 
-    print(f"--- Starting data split operation for {len(all_xray_files)} files ---")    
+    print(f"--- Starting data split operation for {len(all_xray_files)} files ---")
+    random.seed(42)                                                                                                 #>> set the base value for randomization    
     random.shuffle(all_xray_files)                                                                                  #>> Shuffle the files to ensure a random distribution
     
     
