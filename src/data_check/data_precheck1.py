@@ -25,10 +25,11 @@
 """
 import pandas as pd
 import numpy as np
-import os                                                                       #>> lib to interact with the OP-system, creating directories, listing files etc
+import os                                                                       #>> lib to interact with the OP-system, creating directories, listing files etc > pip install opencv-python
 import cv2                                                                      #>> lib Reading/writing images, resizing, handling images as NumPy arrays
 import hashlib                                                                  #>> creating unique fingerprints of files
 import shutil                                                                   #>> lib for higher-level file operations, copying and deleting entire directories etc
+
 
 def check_coherence(xray_folder, masks_folder, metadata_df):
     """
@@ -313,3 +314,89 @@ def check_duplicates2(folder_path, categories1=None, subf_name=None):
     else:
         print(f" ❌ Critical situation! This number of images: {len(duplicates)} are duplicate in DIFFERENT categories")    
     return (success1, duplicates)
+
+
+def check_outliers(folder_path, brightness_threshold=(30, 220), contrast_threshold=(0.1, 0.9), move_outliers=True):
+    """
+    ##Checks a folder for images whose brightness or contrast is outside of a defined range.
+    #
+    # returns: a tuple containing:
+    #   - success: bool value, whether the function completed the task successful (True)
+    #   - outliers: a dictionary of the found outlier files, categorized by the type of outlier.
+    #
+    # # variables section: -------------------------------------------------------------------------------------------------------
+    # folder_path: the path to the folder to check for outliers
+    # brightness_threshold: a tuple (min_brightness, max_brightness) to define the acceptable range. 
+    #                       Brightness is calculated as the average pixel value (0-255).
+    # contrast_threshold: a tuple (min_contrast, max_contrast) to define the acceptable range.
+    #                       Contrast is calculated based on the standard deviation of pixel values (normalized to 0-1)
+    # move_outliers= bool value, if True the outlier files will be moved to a subfolder "outliers" in folder_path
+    # success: bool value, whether the function completed the task successful (True)
+    #
+    # remark section: ----------------------------------------------------------------------------------------------------------
+    # This function uses OpenCV to calculate brightness and contrast. 
+    # Brightness is the mean pixel value, and contrast is the standard deviation.
+    # These metrics are a good general indicator for image quality, but might not catch 
+    # all subjective issues.
+    """
+    success = False
+    print(f"--- starting Outlier Check for: {' ' * 10}{folder_path} ")
+    outliers = {'low_brightness': [], 'high_brightness': [], 'low_contrast': [], 'high_contrast': []}                               #>> dictionary to store outlier filenames by type
+
+    outlier_dir = os.path.join(folder_path, 'outliers')                                                                             #>> define the path to the outlier directory
+    
+    if move_outliers:
+        # Create the outlier directory if it doesn't exist
+        os.makedirs(outlier_dir, exist_ok=True)
+        print(f"--- INFO: Outlier files will be moved to: {outlier_dir}")
+
+    files = [f for f in os.listdir(folder_path) if os.path.isfile(os.path.join(folder_path, f))]                                    #>> list all files in the given folder_path    
+    for filename in files:                                                                                                          #>> iterate over all files in the folder                                     
+        filepath = os.path.join(folder_path, filename)        
+        try:
+            image = cv2.imread(filepath, cv2.IMREAD_GRAYSCALE)                                                                      #>> read the image in grayscale mode                        
+            
+            if image is None:                                                                                                       #>> if the image could not be read (None), skip it          
+                continue                
+            brightness = np.mean(image)                                                                                             #>> calculate brightness > mean pixel value (0-255)                              
+            contrast = np.std(image)                                                                                                #>> calculate contrast > standard deviation of pixel values (0-255)             
+            normalized_contrast = contrast / 255.0                                                                                  #>> normalize contrast to range 0-1
+            is_outlier = False                                                                                                      #>> flag to indicate if the image is an outlier
+
+            if brightness < brightness_threshold[0]:                                                                                #>> check whether brightness is outside of the defined range
+                outliers['low_brightness'].append(filename)
+                print(f" - OUTLIER FOUND: {filename:<40} is too dark. Brightness: {brightness:.2f}")
+                is_outlier= True
+            elif brightness > brightness_threshold[1]:
+                outliers['high_brightness'].append(filename)
+                print(f" - OUTLIER FOUND: {filename:<40} is too bright. Brightness: {brightness:.2f}")
+                is_outlier= True         
+            if normalized_contrast < contrast_threshold[0]:                                                                         #>> check whether contrast is outside of the defined range
+                if filename not in outliers['low_contrast']:                                                                        #>> Avoid duplicate entries if already flagged with brightness issue
+                    outliers['low_contrast'].append(filename)
+                    print(f" - OUTLIER FOUND: {filename:<40} has low contrast. Contrast: {normalized_contrast:.2f}")
+                    is_outlier= True
+            elif normalized_contrast > contrast_threshold[1]:
+                if filename not in outliers['high_contrast']: # Avoid duplicate entries
+                    outliers['high_contrast'].append(filename)
+                    print(f" - OUTLIER FOUND: {filename:<40} has high contrast. Contrast: {normalized_contrast:.2f}")
+                    is_outlier= True
+        
+              # 
+            if is_outlier and move_outliers:                                                                                        #>> if it is an outlier and move_outliers is True, then move the file to outlier subfolder
+                destination_path = os.path.join(outlier_dir, filename)
+                shutil.move(filepath, destination_path)
+                print(f"--- Outlier: {filename} moved to: {outlier_dir}")
+                            
+        except Exception as e:                                                                                                      #>> image could not be processed
+            print(f" - SKIPPING FILE: {filename:<40} - Could not process image. Error: {e}")
+            continue
+
+    total_outliers = sum(len(v) for v in outliers.values())
+    if total_outliers == 0:
+        print(" ✅ No outlier images found")
+        success = True
+    else:
+        print(f" ❌ Attention! {total_outliers} outlier images found. Decide what to do!")
+        
+    return (success, outliers)
