@@ -3,7 +3,7 @@
 # project mentor: 
 # project team: Rita, Nizar, Stephen
 # project kick off: 2025-08-11
-# verion: 2025-09-09
+# verion: 2025-09-10
 # Type: Main
 # Task: this is the main program for the covid-19 xray detection project
 # It is split in a cascade of task sections for the different steps. The section numbers are:
