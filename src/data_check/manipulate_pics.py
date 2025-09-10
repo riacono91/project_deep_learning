@@ -54,8 +54,8 @@ def check_resolution(folder_path):
 
     if inconsistent_images:
         print(f" ❌ Resolution check failed! The follwing pictures in folder: {folder_path} have a different resolution:\n")
-        #for img in inconsistent_images:
-        #    print(f"  - {img}")
+        for img in inconsistent_images:
+            print(f"  - {img}")
     else:
         print(f" ✅ Resolution check passed! All images in folder: {folder_path} have the same resolution\n")
         success1= True
