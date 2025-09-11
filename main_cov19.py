@@ -3,7 +3,7 @@
 # project mentor: 
 # project team: Rita, Nizar, Stephen
 # project kick off: 2025-08-11
-# verion: 2025-09-04
+# verion: 2025-09-10
 # Type: Main
 # Task: this is the main program for the covid-19 xray detection project
 # It is split in a cascade of task sections for the different steps. The section numbers are:
@@ -57,6 +57,7 @@ from src.data_check.data_precheck1 import check_duplicates
 from src.data_check.data_precheck1 import check_duplicates2
 from src.data_check.data_precheck1 import print_duplicates
 from src.data_check.data_precheck1 import copy_non_duplicates
+from src.data_check.data_precheck1 import check_outliers
 from src.data_check.online_data_download import online_data_download
 from src.data_check.online_data_download import recombine_covid_qu_ex
 from src.data_check.online_data_download import reduce_filenumber
@@ -117,17 +118,17 @@ download_data= False                                                            
 # ------------------------- here are the switches to create the RAW data set, ALL 3 steps must be performed to create a valid RAW data set !!!
 unsplit_data= False                                                                      #>> switches the recombination of the splitted second data set: COVID-QU-Ex on=True or off=False
 recategorize_data= False                                                                #>> switches the combine and rearrangement of the categories of the MAIN data set on=True or off=False                   
-combine_sets= False                                                               #>> switches the integration of the COVID-QU-Ex data into MAIN set on=True or off=False
+combine_sets= False                                                                    #>> switches the integration of the COVID-QU-Ex data into MAIN set on=True or off=False
 # ------------------------- here is the switch to create an extra smaller raw_combined_reduced data set from the maximum RAW data set
-reduce_data= False                                                             #>> switches the reducing of the number of files of the data sets on=True or off=False
+reduce_data= False                                                                      #>> switches the reducing of the number of files of the data sets on=True or off=False
 #-------------------------- here start the switches for the real RAW data preprocessing
-do_data_precheck= False                                                         #>> switches the data pre check on=True or off=False
-check_duplicates1= False                                               #>> switches the duplicates check on=True or off
-resize_resolution= False                                              #>> switches the picture resolution resize function on=True or off
-crop_masks= False                                                               #>> switches crop images with their masks function on=True or off
-normalize_pics= False                                                           #>> switches the xray normalization function on=True or off
-split_pics= True                                                                    #>> switches the data split function on=True or off
-balance_brightness= False                                                           #>> switches the brightness balancing of the images on=True or off
+do_data_precheck= True                                                                  #>> switches the data pre check on=True or off=False
+check_duplicates1= False                                                                 #>> switches the duplicates check on=True or off
+resize_resolution= False                                                                 #>> switches the picture resolution resize function on=True or off
+crop_masks= False                                                                        #>> switches crop images with their masks function on=True or off
+normalize_pics= False                                                                    #>> switches the xray normalization function on=True or off
+split_pics= False                                                                        #>> switches the data split function on=True or off
+balance_brightness= False                                                                #>> switches the brightness balancing of the images on=True or off
 augment_pics= False                                                                     #>> switches the augmentation of the images on=True or off
 # ################################################################################################################################################################
 
@@ -256,7 +257,7 @@ else:
 # section 0-4: take the large combined raw data set and copy RANDOMLY only as many files from EACH subfolder as defined in "howmany" 
 #               to an new smaller data set folder. > this is for development purposes ONLY
 if reduce_data:                                                                                                             #>> when the integration of the COVID-QU-Ex is wanted
-    howmany:int= 10000                                                                                                      #>> number of files from each subfolder, that shall be integrated, 0 means ALL !
+    howmany:int= 100                                                                                                        #>> number of files from each subfolder, that shall be integrated, 0 means ALL !
     success_reduce= False
     success[1]= False
     data_set_path= os.path.join(base_path_combined, combined_dataset_name)                                                  #>> create source path for main raw data set
@@ -289,6 +290,7 @@ if do_data_precheck:                                                            
     success[5]= False
     success_coherence= np.zeros(len(new_sub2))
     success_blackW= np.zeros(len(new_sub2))
+    success_outliers= np.zeros(len(new_sub2))
     print(f"\n{'='*50} start PRE-checks {'='*83}")                                                                               
     for mm, category in enumerate(new_sub2.values()):
         start_time[2] = time.time() 
@@ -304,9 +306,13 @@ if do_data_precheck:                                                            
         success_coherence[mm]= check_coherence(xray_folder_raw, masks_folder_raw, metadata_df)                              #>> Check 1: that masks, xrays and excel entries match for EACH category
         success_blackW[mm], inconsistent_masks= check_pixels_blackwhite(masks_folder_raw)                                   #>> Check 2: that all masks pictures contain black and white only
 
+        brightness_threshold= (30, 220)                                                                                     #>> define thresholds for brightness and contrast checks                
+        contrast_threshold=(0.1, 0.9)
+        move_outliers= True                                                                                                 #>> move outliers in subfolder outliers=True or not 
+        success_outliers, outliers= check_outliers(xray_folder_raw, brightness_threshold, contrast_threshold, move_outliers)      #>> Check 3: check for brightness and contrast outliers in the xrays
+
         end_time[2] = time.time()
         print(f"{' '*50} the pre check for {category} took: {(end_time[2] - start_time[2]):.4f} seconds.")
-
     if (success_coherence.all()== True and success_blackW.all()== True):                                                    #>> final test whether all steps in this section have been successful
         success[5]= True 
         print(f"\n ✅ {'='*46} all PRE-checks for all categories successful")
@@ -405,15 +411,7 @@ if resize_resolution:
 
         os.makedirs(base_path_resized, exist_ok=True)                                                                       #>> create the new folder node
         shutil.copyfile(old_metadata_file, new_metadata_file)                                                               #>> copy the metadata file as is to the resized folder
-        
-        #if resol_xrays == resol_masks:                                                                                     #>> if resolution is same just copy all files as they are
-        #    correct_res.append(True)
-        #    print(f"\n ✅ resolution of masks and xrays of data set: {category} are EQUAL")
-        #    shutil.copytree(xray_folder_preprocessed, xray_folder_resized, dirs_exist_ok=True)
-         #   shutil.copytree(masks_folder_preprocessed, masks_folder_resized, dirs_exist_ok=True)
-        #    success_resol_xrays[mm]= True
-        #    success_resol_masks[mm]= True
-        #    print(f" ✅ Copied files WITHOUT resizing to the 'resized' folders")           
+            
         if resol_xrays is not None and resol_masks is not None:                                                             #>> Downsize the higher resolution to match the lower one
             target_resolution = min(resol_xrays, resol_masks)
             print(f" ❌ The resolution between xrays and masks for {category} differ! X-rays: {resol_xrays} Masks: {resol_masks} ")                          
