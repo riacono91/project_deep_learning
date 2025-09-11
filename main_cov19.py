@@ -117,21 +117,21 @@ help_sub3= { 0: 'images', 1: 'lung masks'}                                      
 # ------------------------- here is the switch to download both data sets from Internet
 download_data= False                                                                    #>> switches the data reload from kaggle on=True or off=False
 # ------------------------- here are the switches to create the RAW data set, ALL 3 steps must be performed to create a valid RAW data set !!!
-unsplit_data= False                                                                      #>> switches the recombination of the splitted second data set: COVID-QU-Ex on=True or off=False
+unsplit_data= False                                                                     #>> switches the recombination of the splitted second data set: COVID-QU-Ex on=True or off=False
 recategorize_data= False                                                                #>> switches the combine and rearrangement of the categories of the MAIN data set on=True or off=False                   
-combine_sets= False                                                                    #>> switches the integration of the COVID-QU-Ex data into MAIN set on=True or off=False
+combine_sets= False                                                                     #>> switches the integration of the COVID-QU-Ex data into MAIN set on=True or off=False
 # ------------------------- here is the switch to create an extra smaller raw_combined_reduced data set from the maximum RAW data set
 reduce_data= False                                                                      #>> switches the reducing of the number of files of the data sets on=True or off=False
 #-------------------------- here start the switches for the real RAW data preprocessing
-do_data_precheck= False                                                                  #>> switches the data pre check on=True or off=False
-check_duplicates1= False                                                                 #>> switches the duplicates check on=True or off
-check_outliers1= False                                                                    #>> switches the outliers check on=True or off
-move_outliers= False                                                                      #>> move all found outliers in subfolders outliers=True or not in each category
-resize_resolution= True                                                                 #>> switches the picture resolution resize function on=True or off
-crop_masks= True                                                                        #>> switches crop images with their masks function on=True or off
-normalize_pics= True                                                                    #>> switches the xray normalization function on=True or off
-split_pics= True                                                                        #>> switches the data split function on=True or off
-balance_brightness= False                                                                #>> switches the brightness balancing of the images on=True or off
+do_data_precheck= False                                                                 #>> switches the data pre check on=True or off=False
+check_duplicates1= False                                                                #>> switches the duplicates check on=True or off
+check_outliers1= False                                                                  #>> switches the outliers check on=True or off
+move_outliers= False                                                                    #>> move all found outliers in subfolders outliers=True or not in each category
+resize_resolution= True                                                                #>> switches the picture resolution resize function on=True or off
+crop_masks= True                                                                       #>> switches crop images with their masks function on=True or off
+normalize_pics= True                                                                   #>> switches the xray normalization function on=True or off
+split_pics= True                                                                       #>> switches the data split function on=True or off
+balance_brightness= False                                                               #>> switches the brightness balancing of the images on=True or off
 augment_pics= False                                                                     #>> switches the augmentation of the images on=True or off
 # ################################################################################################################################################################
 
