@@ -1,0 +1,12 @@
+﻿{
+  "class_balance": {
+    "Train": {"COVID": 80, "Non-COVID": 160, "Normal": 140},
+    "Val":   {"COVID": 10, "Non-COVID": 20,  "Normal": 20},
+    "Test":  {"COVID": 10, "Non-COVID": 20,  "Normal": 20}
+  },
+  "resolution": {
+    "min": "256x256",
+    "median": "512x512",
+    "max": "1024x1024"
+  }
+}
