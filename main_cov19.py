@@ -3,7 +3,7 @@
 # project mentor: 
 # project team: Rita, Nizar, Stephen
 # project kick off: 2025-08-11
-# verion: 2025-09-10
+# verion: 2025-09-11
 # Type: Main
 # Task: this is the main program for the covid-19 xray detection project
 # It is split in a cascade of task sections for the different steps. The section numbers are:
@@ -68,6 +68,7 @@ from src.data_check.manipulate_pics import resize_images
 from src.data_check.manipulate_pics import maskcrop_images
 from src.data_check.manipulate_pics import normalize_images
 from src.data_check.manipulate_pics import split_data
+from src.data_check.manipulate_pics import histogram_match
 from src.data_check.manipulate_pics import augment_images
 #from src.data_check.data_precheck1 import delete_duplicates
 
@@ -98,7 +99,7 @@ base_path_resized = os.path.join(root_path, "processed/3resized")               
 base_path_cropped = os.path.join(root_path, "processed/4maskcropped")                   #>> path node to the resized picture data
 base_path_normalized= os.path.join(root_path, "processed/5normalized")                  #>> path node to the normalized picture data 
 base_path_split= os.path.join(root_path, "processed/6split")                            #>> path node to the splitted picture data 
-base_path_brightness= os.path.join(root_path, "processed/7brightness")                  #>> path node to the brightness adjusted picture data
+base_path_histogram= os.path.join(root_path, "processed/7histogram")                    #>> path node to the brightness adjusted picture data
 base_path_augmented= os.path.join(root_path, "processed/8augmented")                    #>> path node to the created augmented picture data
 #    extensions for file names and folder names -------------------------------------------------------------------------------------
 ext_unsplitted= '_unsplitted'                                                            #>> extension for the folder tree with the unsplitted SECOND dataset
@@ -127,11 +128,11 @@ do_data_precheck= False                                                         
 check_duplicates1= False                                                                #>> switches the duplicates check on=True or off
 check_outliers1= False                                                                  #>> switches the outliers check on=True or off
 move_outliers= False                                                                    #>> move all found outliers in subfolders outliers=True or not in each category
-resize_resolution= True                                                                #>> switches the picture resolution resize function on=True or off
+resize_resolution= False                                                                #>> switches the picture resolution resize function on=True or off
 crop_masks= True                                                                       #>> switches crop images with their masks function on=True or off
 normalize_pics= True                                                                   #>> switches the xray normalization function on=True or off
 split_pics= True                                                                       #>> switches the data split function on=True or off
-balance_brightness= False                                                               #>> switches the brightness balancing of the images on=True or off
+histogram_adjust= False                                                                 #>> switches the brightness balancing of the images on=True or off
 augment_pics= False                                                                     #>> switches the augmentation of the images on=True or off
 # ################################################################################################################################################################
 
@@ -502,8 +503,9 @@ if crop_masks:                                                                  
         xray_folder_resized = os.path.join(base_path_resized, category, new_sub3[0])                                        #>> construct the paths to the input images
         masks_folder_resized = os.path.join(base_path_resized, category, new_sub3[1])
         xray_folder_cropped = os.path.join(base_path_cropped, category, new_sub3[0])                                        #>> construct the paths to processed pics
-        
-        success_crop_xrays[mm]= maskcrop_images(xray_folder_resized, masks_folder_resized, xray_folder_cropped, True)       #>> normalize the xrays to numpy arrays
+
+        image_size= None     
+        success_crop_xrays[mm]= maskcrop_images(xray_folder_resized, masks_folder_resized, xray_folder_cropped, image_size, True)       #>> crop the xrays with its mask and resize
         
         end_time[5]= time.time()
         print(f"{' '*50} the cropping of the images with their masks for {category} took: {(end_time[5] - start_time[5]):.4f} seconds.")
@@ -565,33 +567,35 @@ else:
     print(f"\n ❌ data split is switched off, set 'split_pics= True' if needed")
 
 
-# section 8: brightness adjustment for all images in Train data set ---------------------------------------------------------------------------------------------
-if balance_brightness:                                                                                                      #>> if brightness adjustment is wanted
+# section 8: Histogram adjustment (brightness&contrast) for each category based on the Train data, then applied to Val and test data as well------------------------
+if histogram_adjust:                                                                                                        #>> if brightness adjustment is wanted
     success[13]= False
     success_bright= np.zeros(len(new_sub2))
-    print(f"\n{'='*50} start brightness balancing {'='*80}")
+    print(f"\n{'='*50} start Histogram adjustment {'='*80}")
     print(" UNDER CONSTRUCTION!")
     
     for mm, category in enumerate(new_sub2.values()):                                                                       #>> for ALL categories
         start_time[8] = time.time()
-        print(f"\n{'>'*30} starting brightness balancing for TRAIN set of category: '{category}' Go! and fetch a coffee!")
+        print(f"\n{'>'*30} starting Histogram adjustment based on the {new_sub3[0]} set of category: '{category}' Go! and fetch a coffee!")
         xray_folder_split = os.path.join(base_path_split, category, new_sub3[0])                                            #>> construct the paths to splitted data set
-        xray_folder_brightness = os.path.join(base_path_brightness, category, new_sub3[0])                                  #>> define the path to the splitted data set        
+        xray_folder_histogram = os.path.join(base_path_histogram, category, new_sub3[0])                                    #>> define the path to the splitted data set 
+        mean_path= os.path.join(base_path_split, category, new_sub3[0], sub1[0])                                            #>> subfolder name to the images, that are used to calculate the Histogram mean
+        reference_path= os.path.join(base_path_histogram, category)                                                         #>> subfolder name, where to save the Histogram maps
                 
-        #success_bright[mm] = adjust_brightness(xray_folder_normalized, xray_folder_split, split_factor, category, ext_normalized, sub1, True)   #>> Split data
+        success_bright[mm]= histogram_match(xray_folder_split, xray_folder_histogram, sub1, category, new_sub3[0], mean_path, reference_path, False)
         
         end_time[8]= time.time()
-        print(f"{' '*50} the data split for {category} took: {(end_time[8] - start_time[8]):.4f} seconds.")
+        print(f"{' '*50} the Histogram adjustment for {category} took: {(end_time[8] - start_time[8]):.4f} seconds.")
 
     if (success_bright.all()== True):                                                                                        #>> final test whether all steps in this section have been successful
         success[12]= True
-        print(f"\n ✅ {'='*46} Train data sets of all categories successfully brightness balanced")
+        print(f"\n ✅ {'='*46} all images of all categories successfully Histogram adjusted based on EACH Train set")
     else:
-        print(f" ❌ Error: something went wrong with the brightness balancing of the TRAIN sets, please check!")
+        print(f" ❌ Error: something went wrong with the Histogram adjustment, please check!")
 else:
-    print(f"\n ❌ brightness balancing is switched off, set 'balance_brightness= True' if needed")
+    print(f"\n ❌ Histogram adjustment is switched off, set 'histogram_adjust= True' if needed")
 
-# section 8: Data Offline Augmentation: Creating new versions of images by applying transformations like ----------------------------------------------------------
+# section 9: Data Offline Augmentation: Creating new versions of images by applying transformations like ----------------------------------------------------------
 #               rotations or flips to enable a better model training
 if augment_pics:
     success[13]= False
