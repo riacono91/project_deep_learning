@@ -69,6 +69,7 @@ from src.data_check.manipulate_pics import maskcrop_images
 from src.data_check.manipulate_pics import normalize_images
 from src.data_check.manipulate_pics import split_data
 from src.data_check.manipulate_pics import histogram_match
+from src.data_check.manipulate_pics import plot_histograms
 from src.data_check.manipulate_pics import augment_images
 #from src.data_check.data_precheck1 import delete_duplicates
 
@@ -129,10 +130,10 @@ check_duplicates1= False                                                        
 check_outliers1= False                                                                  #>> switches the outliers check on=True or off
 move_outliers= False                                                                    #>> move all found outliers in subfolders outliers=True or not in each category
 resize_resolution= False                                                                #>> switches the picture resolution resize function on=True or off
-crop_masks= True                                                                       #>> switches crop images with their masks function on=True or off
-normalize_pics= True                                                                   #>> switches the xray normalization function on=True or off
-split_pics= True                                                                       #>> switches the data split function on=True or off
-histogram_adjust= False                                                                 #>> switches the brightness balancing of the images on=True or off
+crop_masks= False                                                                       #>> switches crop images with their masks function on=True or off
+normalize_pics= False                                                                   #>> switches the xray normalization function on=True or off
+split_pics= False                                                                       #>> switches the data split function on=True or off
+histogram_adjust= True                                                                 #>> switches the brightness balancing of the images on=True or off
 augment_pics= False                                                                     #>> switches the augmentation of the images on=True or off
 # ################################################################################################################################################################
 
@@ -453,7 +454,16 @@ if resize_resolution:
     success_resol_xrays= np.zeros(len(new_sub2))
     success_resol_masks= np.zeros(len(new_sub2))
     correct_res= []                                                                                                         #>> flag list whether the resolution is equal or not
-    print(f"\n{'='*50} start Resolution harmonization {'='*68}")                                            
+    print(f"\n{'='*50} start Resolution harmonization {'='*68}")   
+    try:                                                                                                                    #>> delete the target folder before cleaning resolution
+        shutil.rmtree(base_path_resized)
+        print(f" ✅ Successfully deleted existing folder: {base_path_resized}")
+    except FileNotFoundError:
+        print(f" ℹ️ Folder did not exist, no deletion needed: {base_path_resized}")
+    except OSError as e:
+        print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
+        exit()
+                                
     for mm, category in enumerate(new_sub2.values()):
         start_time[4] = time.time()
         print(f"\n{'>'*30} starting the resolution check and resizing of masks and xrays for: {category}        Go! and fetch a coffee!")
@@ -497,6 +507,15 @@ if crop_masks:                                                                  
     success[9]= False
     success_crop_xrays= np.zeros(len(new_sub2))
     print(f"\n{'='*50} start mask cropping {'='*80}")
+    try:                                                                                                                    #>> delete the target folder before mask cropping
+        shutil.rmtree(base_path_cropped)
+        print(f" ✅ Successfully deleted existing folder: {base_path_cropped}")
+    except FileNotFoundError:
+        print(f" ℹ️ Folder did not exist, no deletion needed: {base_path_cropped}")
+    except OSError as e:
+        print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
+        exit()
+
     for mm, category in enumerate(new_sub2.values()):
         start_time[5] = time.time()
         print(f"\n{'>'*30} starting the cropping of the images with their masks for category: '{category}' Go! and fetch a coffee!")
@@ -523,6 +542,15 @@ if normalize_pics:                                                              
     success[10]= False
     success_norma_xrays= np.zeros(len(new_sub2))
     print(f"\n{'='*50} start Normalization {'='*80}")
+    try:                                                                                                                    #>> delete the target folder before normalize
+        shutil.rmtree(base_path_normalized)
+        print(f" ✅ Successfully deleted existing folder: {base_path_normalized}")
+    except FileNotFoundError:
+        print(f" ℹ️ Folder did not exist, no deletion needed: {base_path_normalized}")
+    except OSError as e:
+        print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
+        exit()
+
     for mm, category in enumerate(new_sub2.values()):
         start_time[6] = time.time()
         print(f"\n{'>'*30} starting the normalization of the images for category: '{category}' Go! and fetch a coffee!")
@@ -547,6 +575,15 @@ if split_pics:                                                                  
     success[11]= False
     success_split= np.zeros(len(new_sub2))
     print(f"\n{'='*50} start data splitting {'='*80}")
+    try:                                                                                                                    #>> delete the target folder before splitting
+        shutil.rmtree(base_path_split)
+        print(f" ✅ Successfully deleted existing folder: {base_path_split}")
+    except FileNotFoundError:
+        print(f" ℹ️ Folder did not exist, no deletion needed: {base_path_split}")
+    except OSError as e:
+        print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
+        exit()
+
     for mm, category in enumerate(new_sub2.values()):
         start_time[7] = time.time()
         print(f"\n{'>'*30} starting the data set splitting for category: '{category}' Go! and fetch a coffee!")
@@ -572,17 +609,28 @@ if histogram_adjust:                                                            
     success[13]= False
     success_bright= np.zeros(len(new_sub2))
     print(f"\n{'='*50} start Histogram adjustment {'='*80}")
-    print(" UNDER CONSTRUCTION!")
-    
+    try:                                                                                                                    #>> delete the target folder before Histogram adjustment
+        shutil.rmtree(base_path_histogram)
+        print(f" ✅ Successfully deleted existing folder: {base_path_histogram}")
+    except FileNotFoundError:
+        print(f" ℹ️ Folder did not exist, no deletion needed: {base_path_histogram}")
+    except OSError as e:
+        print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
+        exit()
+        
     for mm, category in enumerate(new_sub2.values()):                                                                       #>> for ALL categories
         start_time[8] = time.time()
-        print(f"\n{'>'*30} starting Histogram adjustment based on the {new_sub3[0]} set of category: '{category}' Go! and fetch a coffee!")
         xray_folder_split = os.path.join(base_path_split, category, new_sub3[0])                                            #>> construct the paths to splitted data set
         xray_folder_histogram = os.path.join(base_path_histogram, category, new_sub3[0])                                    #>> define the path to the splitted data set 
         mean_path= os.path.join(base_path_split, category, new_sub3[0], sub1[0])                                            #>> subfolder name to the images, that are used to calculate the Histogram mean
         reference_path= os.path.join(base_path_histogram, category)                                                         #>> subfolder name, where to save the Histogram maps
-                
-        success_bright[mm]= histogram_match(xray_folder_split, xray_folder_histogram, sub1, category, new_sub3[0], mean_path, reference_path, False)
+
+        print(f"\n{'>'*30} starting Histogram adjustment based on the '{new_sub3[0]}/{sub1[0]}' set of category: '{category}' Go! and fetch a coffee!")        
+        success_bright[mm]= histogram_match(xray_folder_split, xray_folder_histogram, sub1, category, new_sub3[0], mean_path, reference_path, True)
+
+        histplot_plot_folder = os.path.join(base_path_histogram, category, f"histogram_plots_{category}" )                  #>> create the path for the plots
+        sample_size= 5                                                                                                      #>>  number of images from each category that shall be randomly selected and plotted
+        plot_histograms(xray_folder_histogram, histplot_plot_folder, reference_path, sub1, category, sample_size)                                                   #>> call histogram plot function for optical result control
         
         end_time[8]= time.time()
         print(f"{' '*50} the Histogram adjustment for {category} took: {(end_time[8] - start_time[8]):.4f} seconds.")
@@ -600,33 +648,42 @@ else:
 if augment_pics:
     success[13]= False
     success_augment= np.zeros(len(new_sub2))
+    try:                                                                                                                    #>> delete the target folder before augment
+        shutil.rmtree(base_path_augmented)
+        print(f" ✅ Successfully deleted existing folder: {base_path_augmented}")
+    except FileNotFoundError:
+        print(f" ℹ️ Folder did not exist, no deletion needed: {base_path_augmented}")
+    except OSError as e:
+        print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
+        exit()
     print(f"\n{'='*50} start Augmentation {'='*80}")
+
     for mm, category in enumerate(new_sub2.values()):
         start_time[10] = time.time()
         print(f"\n{'>'*30} starting the data set augmentation for category: '{category}' Go! and fetch a coffee!")
-        xray_folder_split = os.path.join(base_path_split, category, new_sub3[0], sub1[0])                                   #>> define the path to the input folders with the Train data 
+        xray_folder_histogram = os.path.join(base_path_histogram, category, new_sub3[0], sub1[0])                           #>> define the path to the input folders with the Train data 
         xray_folder_augmented = os.path.join(base_path_augmented, category, new_sub3[0], sub1[0])                           #>> construct the path for the output data
         np.random.seed(42)                                                                                                  #>> choose a start value (seed) for randomization
-        success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'flip_hori', True )                   #>> flip images hoizontal
+        success_augment[mm]= augment_images(xray_folder_histogram, xray_folder_augmented, 'flip_hori', True )                   #>> flip images hoizontal
         for ii in range(0,1,1):                                                                                             #>> do several rotations
             angle1= np.random.randint(-20, 20)                                                                              #>> chose a random angle to rotate
-            success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'rotate', True, angle1 )          #>> rotate with angle1
+            success_augment[mm]= augment_images(xray_folder_histogram, xray_folder_augmented, 'rotate', True, angle1 )          #>> rotate with angle1
 
         for ii in range(0,1,1):                                                                                             #>> do several contrast changes
             contrast1= np.round(np.random.uniform(0.5, 1.5), 4)                                                             #>> chose a random contrast factor
-            success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'contrast', True, contrast1)      #>> create new image set with contrast factor
+            success_augment[mm]= augment_images(xray_folder_histogram, xray_folder_augmented, 'contrast', True, contrast1)      #>> create new image set with contrast factor
 
         for ii in range(0,1,1):                                                                                             #>> do several brightness changes
             brightness1= np.round(np.random.uniform(-0.25, +0.25), 4)                                                       #>> chose a random brightness scale factor
-            success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'brightness', True, brightness1)  #>> create new image set with added delta value 
+            success_augment[mm]= augment_images(xray_folder_histogram, xray_folder_augmented, 'brightness', True, brightness1)  #>> create new image set with added delta value 
 
         for ii in range(0,1,1):                                                                                             #>> do several zoom changes
             zoom1= np.round(np.random.uniform(1.05, 1.3), 4)                                                                #>> chose a random zoom scale factor
-            success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'zoom', True, zoom1)              #>> create new zoomed image set
+            success_augment[mm]= augment_images(xray_folder_histogram, xray_folder_augmented, 'zoom', True, zoom1)              #>> create new zoomed image set
 
         for ii in range(0,1,1):                                                                                             #>> do several crop changes
             crop1= np.round(np.random.uniform(0.6, 0.95), 4)                                                                #>> chose a random crop portion factor (0<x<1)
-            success_augment[mm]= augment_images(xray_folder_split, xray_folder_augmented, 'crop', True, crop1)              #>> create new cropped image set
+            success_augment[mm]= augment_images(xray_folder_histogram, xray_folder_augmented, 'crop', True, crop1)              #>> create new cropped image set
 
         end_time[10]= time.time()
         print(f"{' '*50} the data augmentation for {category} took: {(end_time[10] - start_time[10]):.4f} seconds.")
