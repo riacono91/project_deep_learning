@@ -84,11 +84,11 @@ def check_pixels_blackwhite(folder_path):
             inconsistent_masks.append(file_name)
 
     if inconsistent_masks:
-        print(f" ❌ Attention: this files have pixel values other than black&white:")
+        print(f" ❌ Attention: this mask files have pixel values other than black&white:")
         for mask in inconsistent_masks:
             print(f"  - {mask}")
     else:
-        print(f" ✅ pixel check passed! All tested files contain only black and white pixels.")
+        print(f" ✅ pixel check passed! All tested mask files contain only black and white pixels.")
         success1= True
     return(success1, inconsistent_masks)
 
@@ -316,7 +316,7 @@ def check_duplicates2(folder_path, categories1=None, subf_name=None):
     return (success1, duplicates)
 
 
-def check_outliers(folder_path, brightness_threshold=(30, 220), contrast_threshold=(0.1, 0.9), move_outliers=True):
+def check_outliers(images_input_path, masks_input_path, images_output_path, masks_output_path, brightness_threshold=(30, 220), contrast_threshold=(0.1, 0.9), move_outliers=True, new_sub3=None):
     """
     ##Checks a folder for images whose brightness or contrast is outside of a defined range.
     #
@@ -325,12 +325,17 @@ def check_outliers(folder_path, brightness_threshold=(30, 220), contrast_thresho
     #   - outliers: a dictionary of the found outlier files, categorized by the type of outlier.
     #
     # # variables section: -------------------------------------------------------------------------------------------------------
-    # folder_path: the path to the folder to check for outliers
+    # images_input_path: the path to the input folder to check for outliers
+    # masks_input_path: the path to the input folder where the corresponding masks are
+    # images_output_path: the path to the input folder to check for outliers
+    # masks_output_path: the path to the input folder where the corresponding masks are
+    # category: string with the name of the category that is checked
     # brightness_threshold: a tuple (min_brightness, max_brightness) to define the acceptable range. 
     #                       Brightness is calculated as the average pixel value (0-255).
     # contrast_threshold: a tuple (min_contrast, max_contrast) to define the acceptable range.
     #                       Contrast is calculated based on the standard deviation of pixel values (normalized to 0-1)
-    # move_outliers= bool value, if True the outlier files will be moved to a subfolder "outliers" in folder_path
+    # move_outliers= bool value, if True the outlier files will be moved to a subfolder "outliers" of xray and mask folder
+    # new_sub3= dictionary with the names of the sub folders where the images and masks are
     # success: bool value, whether the function completed the task successful (True)
     #
     # remark section: ----------------------------------------------------------------------------------------------------------
@@ -340,63 +345,87 @@ def check_outliers(folder_path, brightness_threshold=(30, 220), contrast_thresho
     # all subjective issues.
     """
     success = False
-    print(f"--- starting Outlier Check for: {' ' * 10}{folder_path} ")
-    outliers = {'low_brightness': [], 'high_brightness': [], 'low_contrast': [], 'high_contrast': []}                               #>> dictionary to store outlier filenames by type
-
-    outlier_dir = os.path.join(folder_path, 'outliers')                                                                             #>> define the path to the outlier directory
+    if new_sub3 is None or 'images' not in new_sub3.values() or 'masks' not in new_sub3.values():
+        print("  ❌ ERROR: 'new_sub3' dictionary is invalid. It must contain 'images' and 'masks' subfolder names")
+        return (False, {})
     
-    if move_outliers:
-        # Create the outlier directory if it doesn't exist
-        os.makedirs(outlier_dir, exist_ok=True)
-        print(f"--- INFO: Outlier files will be moved to: {outlier_dir}")
+    print(f"--- starting Outlier Check for: {' ' * 10}{images_input_path}")
+    outliers = {'low_brightness': [], 'high_brightness': [], 'low_contrast': [], 'high_contrast': []}
+    non_outliers= []                                                                                                        #>> list of all non outlier files found                       
+    os.makedirs(images_output_path, exist_ok=True)
+    os.makedirs(masks_output_path, exist_ok=True)
+    images_outlier_dir = os.path.join(images_output_path, 'outliers')                                                        #>> define the path to the outlier subfolder
+    masks_outlier_dir = os.path.join(masks_output_path, 'outliers')
+    if move_outliers:                                                                                                       #>> if outliers are to be moved, then create the outlier subfolders
+        os.makedirs(images_outlier_dir, exist_ok=True)
+        os.makedirs(masks_outlier_dir, exist_ok=True)
+        print(f"--- outlier images will be moved to:{' '*6}{images_outlier_dir}")
+        print(f"--- mask files to:{' '*24}{masks_outlier_dir}")
+    
+    files = [f for f in os.listdir(images_input_path) if os.path.isfile(os.path.join(images_input_path, f))]
+    for filename in files:                                                                                                  #>> for all files in the input folder
+        input_filepath = os.path.join(images_input_path, filename)                                                          #>> build the full path of the image file       
+        output_filepath = os.path.join(images_output_path, filename)
+        shutil.copy2(input_filepath, output_filepath)
 
-    files = [f for f in os.listdir(folder_path) if os.path.isfile(os.path.join(folder_path, f))]                                    #>> list all files in the given folder_path    
-    for filename in files:                                                                                                          #>> iterate over all files in the folder                                     
-        filepath = os.path.join(folder_path, filename)        
+        mask_input_filepath = os.path.join(masks_input_path, filename)
+        mask_output_filepath = os.path.join(masks_output_path, filename)
+        if os.path.exists(mask_input_filepath):
+            shutil.copy2(mask_input_filepath, mask_output_filepath)
+        else:
+            print(f" ❌ ERROR: No corresponding mask found for {filename} at {mask_input_filepath}")
+            return (False, {})
+                                                                                                       
+        filepath = os.path.join(images_output_path, filename)                                                                      #>> build the full path of the image file      
         try:
-            image = cv2.imread(filepath, cv2.IMREAD_GRAYSCALE)                                                                      #>> read the image in grayscale mode                        
+            image = cv2.imread(filepath, cv2.IMREAD_GRAYSCALE)                                                              #>> read the image in grayscale mode                        
+            if image is None:
+                continue            
+            brightness = np.mean(image)                                                                                     #>> brightness as the mean pixel value (0-255)
+            contrast = np.std(image)                                                                                        #>> contrast as the standard deviation of pixel values (0-255)                      
+            normalized_contrast = contrast / 255.0
             
-            if image is None:                                                                                                       #>> if the image could not be read (None), skip it          
-                continue                
-            brightness = np.mean(image)                                                                                             #>> calculate brightness > mean pixel value (0-255)                              
-            contrast = np.std(image)                                                                                                #>> calculate contrast > standard deviation of pixel values (0-255)             
-            normalized_contrast = contrast / 255.0                                                                                  #>> normalize contrast to range 0-1
-            is_outlier = False                                                                                                      #>> flag to indicate if the image is an outlier
-
-            if brightness < brightness_threshold[0]:                                                                                #>> check whether brightness is outside of the defined range
-                outliers['low_brightness'].append(filename)
-                print(f" - OUTLIER FOUND: {filename:<40} is too dark. Brightness: {brightness:.2f}")
-                is_outlier= True
-            elif brightness > brightness_threshold[1]:
-                outliers['high_brightness'].append(filename)
-                print(f" - OUTLIER FOUND: {filename:<40} is too bright. Brightness: {brightness:.2f}")
-                is_outlier= True         
-            if normalized_contrast < contrast_threshold[0]:                                                                         #>> check whether contrast is outside of the defined range
-                if filename not in outliers['low_contrast']:                                                                        #>> Avoid duplicate entries if already flagged with brightness issue
+            is_outlier = False
+            if brightness < brightness_threshold[0]:                                                                        #>> check whether brightness is outside of the defined range 
+                if filename not in outliers['low_brightness']:
+                    outliers['low_brightness'].append(filename)                                                             #>> append filename to column low_brightness of outliers dictionary
+                    print(f" Outlier found:{' '*2}{filename:<60} too dark:{' '*6}{brightness:.2f}")
+                    is_outlier = True
+            elif brightness > brightness_threshold[1]:                                                                      #>> check whether brightness is outside of the defined range
+                if filename not in outliers['high_brightness']:
+                    outliers['high_brightness'].append(filename)                                                            #>> append filename to column high_brightness of outliers dictionary                       
+                    print(f" Outlier found:{' '*2}{filename:<60} too bright:{' '*4}{brightness:.2f}")                  
+                    is_outlier = True
+                
+            elif normalized_contrast < contrast_threshold[0]:                                                               #>> check whether contrast is outside of the defined range 
+                if filename not in outliers['low_contrast']:
                     outliers['low_contrast'].append(filename)
-                    print(f" - OUTLIER FOUND: {filename:<40} has low contrast. Contrast: {normalized_contrast:.2f}")
-                    is_outlier= True
-            elif normalized_contrast > contrast_threshold[1]:
-                if filename not in outliers['high_contrast']: # Avoid duplicate entries
+                    print(f" Outlier found:{' '*2}{filename:<60} low contrast:{' '*2}{normalized_contrast:.2f}")
+                    is_outlier = True
+            elif normalized_contrast > contrast_threshold[1]:                                                               #>> check whether contrast is outside of the defined range
+                if filename not in outliers['high_contrast']:
                     outliers['high_contrast'].append(filename)
-                    print(f" - OUTLIER FOUND: {filename:<40} has high contrast. Contrast: {normalized_contrast:.2f}")
-                    is_outlier= True
+                    print(f" Outlier found:{' '*2}{filename:<60} high contrast: {normalized_contrast:.2f}")
+                    is_outlier = True
         
-              # 
-            if is_outlier and move_outliers:                                                                                        #>> if it is an outlier and move_outliers is True, then move the file to outlier subfolder
-                destination_path = os.path.join(outlier_dir, filename)
-                shutil.move(filepath, destination_path)
-                print(f"--- Outlier: {filename} moved to: {outlier_dir}")
+            if is_outlier and move_outliers:                                                                                #>> if it is an outlier and outliers= True, then move image
+                shutil.move(output_filepath, os.path.join(images_outlier_dir, filename))
+                #print(f"--- Outlier image:{' '*7}{filename} moved to>>> {images_outlier_dir}")
+                
+                shutil.move(mask_output_filepath, os.path.join(masks_outlier_dir, filename))
+                #print(f"--- Corresponding mask:{' '*2}{filename} moved to>>> {masks_outlier_dir}")
+            
+            elif not is_outlier:
+                non_outliers.append(filename)
                             
-        except Exception as e:                                                                                                      #>> image could not be processed
-            print(f" - SKIPPING FILE: {filename:<40} - Could not process image. Error: {e}")
+        except Exception as e:                                                                                              #>> image could not be processed
+            print(f" ❌ FILE: {filename:<40} could not be processed. Error: {e}")
             continue
-
-    total_outliers = sum(len(v) for v in outliers.values())
+    success= True                                                                                                        #>> if we reach this point, the function was successful
+    total_outliers = sum(len(v) for v in outliers.values())                                                                 #>> sum total number of outliers found
     if total_outliers == 0:
         print(" ✅ No outlier images found")
-        success = True
     else:
         print(f" ❌ Attention! {total_outliers} outlier images found. Decide what to do!")
-        
-    return (success, outliers)
+    
+    return (success, outliers, non_outliers)
