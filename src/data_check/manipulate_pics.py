@@ -16,6 +16,7 @@
 #
 """
 import numpy as np
+import pandas as pd
 import os                                                                       #>> lib to interact with the OP-system, creating directories, listing files etc
 import cv2                                                                      #>> lib Reading/writing images, resizing, handling images as NumPy arrays
 import random                                                                   #>> for shuffling the data
@@ -194,7 +195,7 @@ def maskcrop_images(input_folder_images, input_folder_masks, output_folder, targ
             
             processed_count += 1                                                                                        #>> count up
             if processed_count % 200 == 0:
-                print(f"Processed: {processed_count}/{len(common_files)}", end='\r', flush=True)                        #>> show progress
+                print(f"Processed: {processed_count:10.0f}/{len(common_files):10.0f}", end='\r', flush=True)            #>> show progress
             
         except Exception as e:
             print(f" ❌ Error mask cropping the image {filename_stem}: {e}")
@@ -206,13 +207,13 @@ def maskcrop_images(input_folder_images, input_folder_masks, output_folder, targ
     return(success1)
 
 
-def normalize_images(input_folder, output_folder, ext_normalized, save_PNG):
+def normalize_images(input_folder, output_folder, extension, save_PNG):
     """
     # Normalizes the pixel values of images in a folder to a range of 0 to 1
     # ATTENTION: from here onward the images are not visible anymore, they are just numpy arrays
     # input_folder= complete folder name from where to copy the data from
     # output_folder= complete folder name to which the data has to be copied
-    # ext_normalized= string with the extension, that all normalized PNGs shall get
+    # extension= string with the extension, that all normalized PNGs shall get
     # save_PNG= boolean flag whether additionally to the created numpy files the visible PNG shall be created
     # success1= bool value, whether the function completed the task successful(True)
     #
@@ -239,7 +240,7 @@ def normalize_images(input_folder, output_folder, ext_normalized, save_PNG):
             np.save(output_npy_path, normalized_img)                                                                    #>> Save the former picture as a normalized NumPy array
 
             if save_PNG:                                                                                                #>> if the normalized image shall be additionally saved as PNG
-                output_png_filepath = os.path.join(output_folder, f"{base_filename}{ext_normalized}.png")               #>> construct the output PNG file name WITH complete path
+                output_png_filepath = os.path.join(output_folder, f"{base_filename}{extension}.png")                    #>> construct the output PNG file name WITH complete path
                 PNG_to_save= (normalized_img * 255).astype(np.uint8)                                                    #>> convert the normalized np array BACK to visible PNG
                 cv2.imwrite(output_png_filepath, PNG_to_save)                                                           #>> Save the normalized image back to PNG for visual control
             success1= True            
@@ -250,12 +251,12 @@ def normalize_images(input_folder, output_folder, ext_normalized, save_PNG):
 
         processed_count += 1                                                                                            #>> count up
         if processed_count % 500 == 0:
-            print(f"Processed: {processed_count}/{num_files}", end='\r', flush=True)                                    #>> show progress
+            print(f"Processed: {processed_count:10.0f}/{num_files:10.0f}", end='\r', flush=True)                        #>> show progress
     print(" ✅ Normalization complete.")
     return(success1)
 
 
-def split_data(input_folder, output_folder, split_factor, category, ext_normalized, sub1, save_PNG):
+def split_data(input_folder, output_folder, split_factor, category, extension, sub1, save_PNG):
     """
     # this function takes all the numpy array files from input_folder splits them into training, validation and testing subfolders
     # according to the factor "splitfactor"
@@ -263,7 +264,7 @@ def split_data(input_folder, output_folder, split_factor, category, ext_normaliz
     # output_folder= complete masks folder name from where to copy the data from
     # split_factor= 3 dictionary with the splitfactors for train, validata and test data
     # category= string with the category name that is splitted
-    # ext_normalized= string with the extension, that all normalized PNGs shall get
+    # extension= string with the extension, that all splitted PNGs shall get
     # sub1= dictionary with the names of the subfolder names for data split
     # save_PNG= boolean flag whether additionally to the created cropped numpy files the visible PNG shall be created
     # 
@@ -323,7 +324,7 @@ def split_data(input_folder, output_folder, split_factor, category, ext_normaliz
                 shutil.copy(npy_source, npy_dest)                                                                       #>> Copy the file to its respective new folder
 
                 if save_PNG:                                                                                            #>> if the npy array shall be additionally saved as PNG
-                    png_filename = f"{base_name}{ext_normalized}.png"
+                    png_filename = f"{base_name}{extension}.png"
                     png_source = os.path.join(input_folder, png_filename)                                               #>> create the png filename WITH path
                     if os.path.exists(png_source):
                         png_dest = os.path.join(output_folder, splitname, png_filename)
@@ -332,7 +333,7 @@ def split_data(input_folder, output_folder, split_factor, category, ext_normaliz
                         print(f" ❌ Warning: Corresponding PNG: {png_source} for:       {filename} not found")
                 processed_count += 1                                                                                    #>> count up
                 if processed_count % 500 == 0:
-                    print(f"Processed: {processed_count}/{num_files}", end='\r', flush=True)                            #>> show progress
+                    print(f"Processed: {processed_count:10.0f}/{num_files:10.0f}", end='\r', flush=True)                #>> show progress
                 
         print(f" ✅ Data splitting complete")   
         success1 = True
@@ -542,7 +543,7 @@ def histogram_match(input_folder, output_folder, splits_dict, category, image_su
         target_shape = first_image_data.shape
         ref_images.append(first_image_data)
     except Exception as e:
-        print(f"❌ Error loading first reference image {all_files[0]}: {e}. Skipping category.")
+        print(f" ❌ Error loading first reference image: {e}. Skipping category.")
     processed_count= 0
     for img_file in all_files:                                                                              #>> for all images from the chosen reference_split
         try:
@@ -553,7 +554,7 @@ def histogram_match(input_folder, output_folder, splits_dict, category, image_su
                 print(f"⚠️ Skipping image {img_file} due to inconsistent shape: {img_data.shape} (Expected: {target_shape})")
             processed_count += 1                                                                            #>> count up
             if processed_count % 500 == 0:
-                print(f"Processed: {processed_count}/{num_files}", end='\r', flush=True)                    #>> show progress
+                print(f"Processed: {processed_count:10.0f}/{num_files:10.0f}", end='\r', flush=True)        #>> show progress
         except Exception as e:
             print(f" ❌ Error loading image {img_file}: {e}")
             continue
@@ -585,13 +586,13 @@ def histogram_match(input_folder, output_folder, splits_dict, category, image_su
         processed_count= 0
         for img_file in in_dir.glob("*.npy"):                                                               #>> Process each image in the input directory
             try:
-                input_img = np.load(img_file)                                                                   #>> load image
+                input_img = np.load(img_file)                                                               #>> load image
                 
-                matched_img = exposure.match_histograms(input_img, ref_img_mean_uint8)                          # Apply histogram matching to the image
+                matched_img = exposure.match_histograms(input_img, ref_img_mean_uint8)                      # Apply histogram matching to the image
                 out_path_npy = out_dir / img_file.name
-                np.save(out_path_npy, matched_img)                                                              # Save the matched image
+                np.save(out_path_npy, matched_img)                                                          # Save the matched image
 
-                if save_PNG:                                                                                    #>> if PNG shall be saved too
+                if save_PNG:                                                                                #>> if PNG shall be saved too
                     matched_img_uint8 = exposure.rescale_intensity(matched_img, out_range=(0, 255)).astype(np.uint8)        #>> Normalize and convert to uint8 back to PNG
                     out_path_png = out_dir / (img_file.stem + ".png")
                     cv2.imwrite(str(out_path_png), matched_img_uint8)
@@ -602,7 +603,7 @@ def histogram_match(input_folder, output_folder, splits_dict, category, image_su
 
             processed_count += 1                                                                            #>> count up
             if processed_count % 500 == 0:
-                print(f"Processed: {processed_count}", end='\r', flush=True)                    #>> show progress
+                print(f"Processed: {processed_count:10.0f}", end='\r', flush=True)                          #>> show progress
          
     print(f" ✅ all histogram matching completed. Results saved in {output_folder}")
     
@@ -621,16 +622,11 @@ def plot_histograms(input_folder: str, output_plot_folder:str, reference_path:st
     # input_folder= (str) complete folder name from where to copy the data from
     # output_plot_folder= (str) complete folder name to which the generated plots shall be stored
     # reference_path (str or Path) path where the reference .npy and .csv files are stored
-
+    # splits_dict= dictionary with the names of the subfolder names of the splitted data
+    # category = (str) Name of the category being processed
     # sample_size = (int) The number of images to sample from each split for plotting
     # success1= bool value, whether the function completed the task successful(True)
-
-    # splits_dict= dictionary with the names of the subfolder names of the splitted data
-    # category= (str) name of category
-    # reference_split=  (str) subfolder name whose images are used to compute the average reference histogram for THIS category
-    # splits_dict = (Dict[str, str]) Dictionary containing the names of the subfolder splits.
-    # category = (str) Name of the category being processed
-
+    # 
     # returns:
     # (bool) True if the function completed successfully, False otherwise.
     """
@@ -640,18 +636,18 @@ def plot_histograms(input_folder: str, output_plot_folder:str, reference_path:st
     reference_path = Path(reference_path)
     try:
         shutil.rmtree(output_plot_folder)
-        print(f"✅ Successfully deleted existing plot folder: {output_plot_folder}")
+        print(f" ✅ Successfully deleted existing plot folder: {output_plot_folder}")
     except FileNotFoundError:
-        print(f"ℹ️ Plot folder did not exist, no deletion needed: {output_plot_folder}")
+        print(f" ℹ️ Plot folder did not exist, no deletion needed: {output_plot_folder}")
     except OSError as e:
-        print(f"❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
+        print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
         return False
     output_plot_folder.mkdir(parents=True, exist_ok=True)
     
     # Locate the reference image (assumes it's saved in the parent directory of the splits)
     reference_path = reference_path / f"{category}_reference.npy"
     if not reference_path.exists():
-        print(f"❌ Reference file not found: {reference_path}. Cannot generate plots.")
+        print(f" ❌ Reference file not found: {reference_path}. Cannot generate plots.")
         return False
     
     reference_img = np.load(str(reference_path))
@@ -664,7 +660,7 @@ def plot_histograms(input_folder: str, output_plot_folder:str, reference_path:st
     plt.ylabel('Frequency')
     plt.savefig(str(output_plot_folder / "0_reference_histogram.png"))
     plt.close()
-    print(f"✅ Reference histogram plot saved to {output_plot_folder / '0_reference_histogram.png'}")
+    print(f" ✅ Reference histogram plot saved to {output_plot_folder / '0_reference_histogram.png'}")
     
     success1 = False
     
@@ -672,7 +668,7 @@ def plot_histograms(input_folder: str, output_plot_folder:str, reference_path:st
     for split_name, split_folder in splits_dict.items():
         split_path = input_folder / split_folder
         if not split_path.exists():
-            print(f"❌ Split folder not found: {split_path}. Skipping.")
+            print(f" ❌ Split folder not found: {split_path}. Skipping.")
             continue
             
         all_files = list(split_path.glob("*.npy"))
@@ -685,31 +681,110 @@ def plot_histograms(input_folder: str, output_plot_folder:str, reference_path:st
         np.random.shuffle(all_files)
         sample_files = all_files[:sample_size]
         
-        print(f"--- Generating plots for split: {split_name}...")
+        print(f"--- Generating plots for split: {split_folder}...")
         
         # Create a combined plot for the sampled images
         plt.figure(figsize=(10, 8))
-        plt.title(f'Sampled Histograms for {split_name} Split ({len(sample_files)} images)')
+        plt.title(f'Sampled Histograms for: {split_folder} Split ({len(sample_files)} images)')
         
         for file_path in sample_files:
             try:
                 img = np.load(str(file_path))
                 plt.hist(img.ravel(), bins=256, range=[0, 256], alpha=0.3)
             except Exception as e:
-                print(f"❌ Error loading image {file_path}: {e}")
+                print(f" ❌ Error loading image {file_path}: {e}")
                 continue
                 
         plt.xlabel('Pixel Intensity')
         plt.ylabel('Frequency')
-        plt.savefig(str(output_plot_folder / f"1_{split_name}_histograms.png"))
+        plt.savefig(str(output_plot_folder / f"{split_folder}_{split_name}_histograms.png"))
         plt.close()
         
-        print(f"✅ Plots for {split_name} split saved to {output_plot_folder}")
+        print(f" ✅ Plots for: {split_folder} split saved to {output_plot_folder}")
         
-    print("✅ All histogram plots generated successfully.")
+    print(" ✅ All histogram plots generated successfully.")
     success1 = True
     return success1
 
+
+def save_images_to_npy(input_folder: str, output_folder:str, splits_dict: Dict[str, str], category: str):
+    """
+    # transforms each image of the given input_folder tree into 1 dim .npy images and stores them in a separate .npy file for each subcategory
+    # 
+    # Parameters:
+    # input_folder= (str) complete folder name from where to load the images from
+    # output_folder= (str) complete folder name to which the generated .npy files shall be stored
+    # success1= bool value, whether the function completed the task successful(True)
+    #
+    # splits_dict= dictionary with the names of the subfolder names of the splitted data
+    # category= (str) name of category that is to be processed
+    # 
+    # returns:
+    # (bool) True if the function completed successfully, False otherwise.
+    """
+    import glob
+    success1 = False
+    input_folder = Path(input_folder)                                                           #>> Pathlib for robust path handling
+    output_folder = Path(output_folder)
+    try:
+        for split_name in splits_dict.values():                                                 #>> for each subfolder defined by the splits_dict (e.g., 'train', 'test', 'validation')
+            split_path = input_folder / split_name
+                        
+            if not split_path.is_dir() or not any(split_path.iterdir()):                        #>> Check if the split folder exists and contains files
+                print(f" ⚠️ Skipping '{split_name}' as the folder does not exist or is empty: {split_path}")
+                continue
+
+            print(f"--- flattening all images in folder: '{split_path}'")            
+            npy_files = glob.glob(os.path.join(split_path, '*.npy'))                            #>> find the path-names of all .npy files in the current split folder
+            
+            if not npy_files:
+                print(f" ⚠️ No .npy files found in {split_path}")
+                continue
+
+            image_data = []
+            labels = []            
+            processed_count= 0
+            for file_path in npy_files:                                                         #>> for each image 
+                try:
+                    img_array = np.load(file_path)                                              #>> load .npy image
+                    flattened_img = img_array.flatten()                                         #>> load .npy image
+                    image_data.append(flattened_img)
+                except Exception as e:
+                    print(f" ❌ Error processing file {file_path}: {e}")
+                    continue
+
+                processed_count += 1                                                            #>> count up
+                if processed_count % 500 == 0:
+                    print(f"--- Processed: {processed_count:10.0f}", end='\r', flush=True)      #>> show progress
+
+            if not image_data:                                                                  #>> if NO image could be loaded
+                print(f" ❌ No valid image data could be loaded from {split_path}")
+                continue
+
+            
+            image_data_np = np.stack(image_data)                                                #>> Convert lists to NumPy arrays
+            labels_np = np.array(labels)
+            #df = pd.DataFrame(image_data)                                                      #>> Create a DataFrame and add a 'label' column
+            #df['label'] = category            
+            #data_file_name = f"{category}_{split_name}.csv"                                    #>> Construct the csv file name
+            #output_path = output_folder / csv_file_name
+            #df.to_csv(output_path, index=False)                                                 #>> save the dataFrame to csv file
+            data_file_name = f"{category}_{split_name}_data.npy"                                #>> Construct the .npy array file name
+            labels_file_name = f"{category}_{split_name}_labels.npy"
+            data_output_path = output_folder / data_file_name
+            labels_output_path = output_folder / labels_file_name
+            print(f">>>  writing .csv file: {data_output_path}")                                                           
+            np.save(data_output_path, image_data_np)                                            #>> save the .npy arrays to files
+            np.save(labels_output_path, labels_np)            
+            print(f" ✅ Successfully created .npy files: {data_output_path}")
+
+        print("\n ✅ All images converted and saved in .npy files")
+        success1 = True
+    except Exception as e:
+        print(f" ❌ An unexpected error occurred: {e}")
+        success1 = False
+
+    return success1
 
 
 
@@ -812,64 +887,6 @@ def dual_split_data(xray_input_folder, mask_input_folder, xray_output_folder, ma
     return(success1)
 
 
-def maskcrop_images_faulty(input_folder_images, input_folder_masks, output_folder, save_PNG):
-    """
-    # crop all images in input_folder_images with their respective masks in input_folder_masks
-    # ATTENTION: from here onward the images are not visible anymore, they are just numpy arrays
-    # input_folder_images= complete folder name from where to take the images from
-    # input_folder_masks= complete folder name from where to take the masks from
-    # output_folder= complete folder name to which the cropped images has to be copied to
-    # save_PNG= boolean flag whether additionally to the created cropped numpy files the visible PNG shall be created
-    # success1= bool value, whether the function completed the task successful(True)
-    #
-    # returns: success1
-    """
-    success1= False
-    os.makedirs(output_folder, exist_ok=True)                                                               #>> create the output folder if it does not exist
-    image_files = [f for f in os.listdir(input_folder_images) if f.endswith(('.png', '.jpg', '.jpeg'))]     #>> read contained image files
-    if not image_files:                                                                                     #>> check if there are image files
-        print(f" ❌ Nothing to crop! No image files found in '{input_folder_images}'")
-    masks_files = [f for f in os.listdir(input_folder_masks) if f.endswith(('.png', '.jpg', '.jpeg'))]      #>> read contained image files
-    if not masks_files:                                                                                     #>> check if there are masks files
-        print(f" ❌ Nothing to crop! No masks files found in '{input_folder_masks}'")
-    if not len(image_files) == len(masks_files):                                                            #>> check if smae number of images and masks
-        print(f" ❌ The number of image and masks files differ! Images: {len(image_files)}    Masks: {len(masks_files)}")
-    # if not os.path.exists(mask_path):
-    if (not len(image_files) == len(masks_files)) and not image_files and not masks_files:
-        success1= False
-        return(success1)
 
-    print(f"--- start mask cropping images from: '{input_folder_images}' to >>> {output_folder}")
-    for filename in image_files:                                                                            #>> for all files in folder
-        image_path = os.path.join(input_folder_images, filename)                                            #>> construct the complete image input path
-        mask_path= os.path.join(input_folder_masks, filename)                                               #>> construct the complete mask input path
-        #output_path = os.path.join(output_folder, filename)                                                 #>> construct the complete image output path
-
-        try:
-            xray_img = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)                                         #>> read the image and mask file as gray scale
-            mask_img = cv2.imread(mask_path, cv2.IMREAD_GRAYSCALE)
-
-            masked_img = cv2.bitwise_and(xray_img, xray_img, mask=mask_img)                                 #>> combine the image with its mask
-
-            coords = cv2.findNonZero(mask_img)                                                              #>> Find the bounding line of the lung region
-            x, y, w, h = cv2.boundingRect(coords)                                                           #>> create the smallest possible enclosing box for this bounding line            
-            
-            cropped_img = masked_img[y:y+h, x:x+w]                                                          #>> Crop the image and keep inside the box ONLY
-
-            output_filepath = os.path.join(output_folder, filename.split('.')[0] + '.npy')                  #>> construct the complete image output path
-            np.save(output_filepath, cropped_img)                                                           #>> Save the cropped image as a NumPy array
-
-            if save_PNG:                                                                                    #>> if the visible PNG shall be stored as well
-                output_png_filepath = os.path.join(output_folder, filename.split('.')[0] + '.png')
-                cv2.imwrite(output_png_filepath, cropped_img)
-            
-            success1= True            
-        except Exception as e:
-            success1= False
-            print(f" ❌ Error mask cropping the image {filename}: {e}")
-            success1= False
-            exit()
-    print(" ✅ cropping with masks complete")
-    return(success1)
 
 

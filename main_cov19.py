@@ -3,7 +3,7 @@
 # project mentor: 
 # project team: Rita, Nizar, Stephen
 # project kick off: 2025-08-11
-# verion: 2025-09-11
+# verion: 2025-09-14
 # Type: Main
 # Task: this is the main program for the covid-19 xray detection project
 # It is split in a cascade of task sections for the different steps. The section numbers are:
@@ -48,6 +48,7 @@ import time                                                                     
 import os                                                                       #>> lib to interact with the OP-system, creating directories, listing files etc
 import shutil                                                                   #>> lib for higher-level file operations, copying and deleting entire directories etc
 # import textwrap                                                               #>> lib 
+from pathlib import Path
 
 
 # import all neccessary project functions
@@ -71,6 +72,7 @@ from src.data_check.manipulate_pics import split_data
 from src.data_check.manipulate_pics import histogram_match
 from src.data_check.manipulate_pics import plot_histograms
 from src.data_check.manipulate_pics import augment_images
+from src.data_check.manipulate_pics import save_images_to_npy
 #from src.data_check.data_precheck1 import delete_duplicates
 
 
@@ -102,10 +104,10 @@ base_path_normalized= os.path.join(root_path, "processed/5normalized")          
 base_path_split= os.path.join(root_path, "processed/6split")                            #>> path node to the splitted picture data 
 base_path_histogram= os.path.join(root_path, "processed/7histogram")                    #>> path node to the brightness adjusted picture data
 base_path_augmented= os.path.join(root_path, "processed/8augmented")                    #>> path node to the created augmented picture data
+base_path_csvs= os.path.join(root_path, "processed/9csvs")                              #>> path node to the created augmented picture data
 #    extensions for file names and folder names -------------------------------------------------------------------------------------
-ext_unsplitted= '_unsplitted'                                                            #>> extension for the folder tree with the unsplitted SECOND dataset
+ext_unsplitted= '_unsplitted'                                                           #>> extension for the folder tree with the unsplitted SECOND dataset
 ext_recategorized= '_categorized'                                                       #>> extension for the folder tree with the recategorized MAIN dataset
-ext_normalized= ''                                                                      #>> extension for normalized images (pngs)
 sub1= { 0: 'Train', 1: 'Test', 2: 'Val'}                                                #>> dictionary with the names of the subfolder names for data split
 sub2= { 0: 'COVID', 1: 'Lung_Opacity', 2: 'Normal', 3: 'Viral Pneumonia'}               #>> dictionary with the names of the ORIGINAL categories of data of the MAIN data set
 sub3= { 0: 'images', 1: 'masks'}                                                        #>> dictionary with the ORIGINAL folder names of the images and masks of the MAIN data set
@@ -125,16 +127,17 @@ combine_sets= False                                                             
 # ------------------------- here is the switch to create an extra smaller raw_combined_reduced data set from the maximum RAW data set
 reduce_data= False                                                                      #>> switches the reducing of the number of files of the data sets on=True or off=False
 #-------------------------- here start the switches for the real RAW data preprocessing
-do_data_precheck= False                                                                 #>> switches the data pre check on=True or off=False
-check_duplicates1= False                                                                #>> switches the duplicates check on=True or off
-check_outliers1= False                                                                  #>> switches the outliers check on=True or off
-move_outliers= False                                                                    #>> move all found outliers in subfolders outliers=True or not in each category
-resize_resolution= False                                                                #>> switches the picture resolution resize function on=True or off
-crop_masks= False                                                                       #>> switches crop images with their masks function on=True or off
-normalize_pics= False                                                                   #>> switches the xray normalization function on=True or off
-split_pics= False                                                                       #>> switches the data split function on=True or off
+do_data_precheck= True                                                                 #>> switches the data pre check on=True or off=False
+check_duplicates1= True                                                                #>> switches the duplicates check on=True or off
+check_outliers1= True                                                                  #>> switches the outliers check on=True or off
+move_outliers= True                                                                    #>> move all found outliers in subfolders outliers=True or not in each category
+resize_resolution= True                                                                #>> switches the picture resolution resize function on=True or off
+crop_masks= True                                                                       #>> switches crop images with their masks function on=True or off
+normalize_pics= True                                                                   #>> switches the xray normalization function on=True or off
+split_pics= True                                                                       #>> switches the data split function on=True or off
 histogram_adjust= True                                                                 #>> switches the brightness balancing of the images on=True or off
 augment_pics= False                                                                     #>> switches the augmentation of the images on=True or off
+save_csvs= True                                                                         #>> switches the saving of the images into .csv on=True or off
 # ################################################################################################################################################################
 
 # define base variables
@@ -557,7 +560,7 @@ if normalize_pics:                                                              
         xray_folder_cropped = os.path.join(base_path_cropped, category, new_sub3[0])                                        #>> construct the paths
         xray_folder_normalized = os.path.join(base_path_normalized, category, new_sub3[0])                                  #>> construct the paths to normalized pics
         
-        success_norma_xrays[mm]= normalize_images(xray_folder_cropped, xray_folder_normalized, ext_normalized, True)        #>> normalize the xrays to numpy arrays               
+        success_norma_xrays[mm]= normalize_images(xray_folder_cropped, xray_folder_normalized, '', True)                    #>> normalize the xrays to numpy arrays               
        
         end_time[6]= time.time()
         print(f"{' '*50} the normalization for {category} took: {(end_time[6] - start_time[6]):.4f} seconds.")
@@ -590,7 +593,7 @@ if split_pics:                                                                  
         xray_folder_normalized = os.path.join(base_path_normalized, category, new_sub3[0])                                  #>> construct the paths to normalized pics
         xray_folder_split = os.path.join(base_path_split, category, new_sub3[0])                                            #>> define the path to the splitted data set        
                 
-        success_split[mm] = split_data(xray_folder_normalized, xray_folder_split, split_factor, category, ext_normalized, sub1, True)   #>> Split data
+        success_split[mm] = split_data(xray_folder_normalized, xray_folder_split, split_factor, category, '', sub1, True)   #>> Split data
         
         end_time[7]= time.time()
         print(f"{' '*50} the data split for {category} took: {(end_time[7] - start_time[7]):.4f} seconds.")
@@ -606,7 +609,7 @@ else:
 
 # section 8: Histogram adjustment (brightness&contrast) for each category based on the Train data, then applied to Val and test data as well------------------------
 if histogram_adjust:                                                                                                        #>> if brightness adjustment is wanted
-    success[13]= False
+    success[12]= False
     success_bright= np.zeros(len(new_sub2))
     print(f"\n{'='*50} start Histogram adjustment {'='*80}")
     try:                                                                                                                    #>> delete the target folder before Histogram adjustment
@@ -642,6 +645,7 @@ if histogram_adjust:                                                            
         print(f" ❌ Error: something went wrong with the Histogram adjustment, please check!")
 else:
     print(f"\n ❌ Histogram adjustment is switched off, set 'histogram_adjust= True' if needed")
+    
 
 # section 9: Data Offline Augmentation: Creating new versions of images by applying transformations like ----------------------------------------------------------
 #               rotations or flips to enable a better model training
@@ -659,7 +663,7 @@ if augment_pics:
     print(f"\n{'='*50} start Augmentation {'='*80}")
 
     for mm, category in enumerate(new_sub2.values()):
-        start_time[10] = time.time()
+        start_time[13] = time.time()
         print(f"\n{'>'*30} starting the data set augmentation for category: '{category}' Go! and fetch a coffee!")
         xray_folder_histogram = os.path.join(base_path_histogram, category, new_sub3[0], sub1[0])                           #>> define the path to the input folders with the Train data 
         xray_folder_augmented = os.path.join(base_path_augmented, category, new_sub3[0], sub1[0])                           #>> construct the path for the output data
@@ -685,8 +689,8 @@ if augment_pics:
             crop1= np.round(np.random.uniform(0.6, 0.95), 4)                                                                #>> chose a random crop portion factor (0<x<1)
             success_augment[mm]= augment_images(xray_folder_histogram, xray_folder_augmented, 'crop', True, crop1)              #>> create new cropped image set
 
-        end_time[10]= time.time()
-        print(f"{' '*50} the data augmentation for {category} took: {(end_time[10] - start_time[10]):.4f} seconds.")
+        end_time[13]= time.time()
+        print(f"{' '*50} the data augmentation for {category} took: {(end_time[13] - start_time[13]):.4f} seconds.")
 
     if (success_augment.all()== True):                                                                                      #>> final test whether all steps in this section have been successful
         success[13]= True
@@ -697,12 +701,47 @@ else:
     print(f"\n ❌ augmentation is switched off, set 'augment_pics= True' if needed")
 
 
+# section 10: convert all .npy images of a given folder tree into one dimensional .npy create one .csv per category and subcategory and store it in an output_folder
+if save_csvs:                                                                                                               #>> if csv export is wanted
+    success[14]= False
+    success_csv= np.zeros(len(new_sub2))
+    csv_folder= Path(base_path_csvs)                                                                                        #>> construct the paths to the csvs
+    print(f"\n{'='*50} start image conversion into csv files {'='*80}")
+    try:                                                                                                                    #>> delete the target folder before create the csv files
+        shutil.rmtree(base_path_csvs)
+        print(f" ✅ Successfully deleted existing folder: {base_path_csvs}")
+    except FileNotFoundError:
+        print(f" ℹ️ Folder did not exist, no deletion needed: {base_path_csvs}")
+    except OSError as e:
+        print(f" ❌ Error: {e.strerror}. Could not delete folder: {e.filename}")
+        exit()
+    csv_folder.mkdir(parents=True, exist_ok=True)
+        
+    for mm, category in enumerate(new_sub2.values()):                                                                       #>> for ALL categories
+        start_time[14] = time.time()        
+        xray_folder_histogram = os.path.join(base_path_histogram, category, new_sub3[0])                                    #>> define the path to the histogram matched data set 
+                
+        print(f"\n{'>'*30} starting image conversion into csv files for category: '{category}' Go! and fetch a coffee!")        
+        success_csv[mm]= save_images_to_npy(xray_folder_histogram, csv_folder, sub1, category)
+
+        end_time[14]= time.time()
+        print(f"{' '*50} the image conversion into csv files for {category} took: {(end_time[14] - start_time[14]):.4f} seconds.")
+
+    if (success_csv.all()== True):                                                                                          #>> final test whether all steps in this section have been successful
+        success[14]= True
+        print(f"\n ✅ {'='*46} all images of all categories converted into csv files")
+    else:
+        print(f" ❌ Error: something went wrong with the image conversion into csv files, please check!")
+else:
+    print(f"\n ❌ image conversion into csv files is switched off, set 'save_csvs= True' if needed")
+
+
 end_time99 = time.time()
 print(f"\n The whole program took {(end_time99 - start_time[99]):.4f} seconds.  This is the success vector: \n", success)
 
 
 """
-Things that are not implemented in this main_cov19 >> these have to be implemented in a new main...py file
+Things that will be implemented in another main_cov19_models.py source >> these have to be implemented in a new main...py file
 Create a Dataset: Use a library like tensorflow or pytorch to create a dataset that pairs each resized X-ray image 
 with its corresponding resized mask and a label (sick/non-sick)
 
