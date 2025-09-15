@@ -170,3 +170,6 @@ data_min/processed
 #files
 nix*.*
 
+#Streamlit secrets
+streamlit/.streamlit/secrets.toml
+.streamlit/secrets.toml
