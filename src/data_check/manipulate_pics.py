@@ -748,7 +748,8 @@ def save_images_to_npy(input_folder: str, output_folder:str, splits_dict: Dict[s
                 try:
                     img_array = np.load(file_path)                                              #>> load .npy image
                     flattened_img = img_array.flatten()                                         #>> load .npy image
-                    image_data.append(flattened_img)
+                    image_data.append(flattened_img)                                            #>> append the image to image_data
+                    labels.append(category)                                                     #>> append the label data for this image
                 except Exception as e:
                     print(f" ❌ Error processing file {file_path}: {e}")
                     continue

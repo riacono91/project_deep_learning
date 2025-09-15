@@ -104,7 +104,7 @@ base_path_normalized= os.path.join(root_path, "processed/5normalized")          
 base_path_split= os.path.join(root_path, "processed/6split")                            #>> path node to the splitted picture data 
 base_path_histogram= os.path.join(root_path, "processed/7histogram")                    #>> path node to the brightness adjusted picture data
 base_path_augmented= os.path.join(root_path, "processed/8augmented")                    #>> path node to the created augmented picture data
-base_path_csvs= os.path.join(root_path, "processed/9csvs")                              #>> path node to the created augmented picture data
+base_path_csvs= os.path.join(root_path, "processed/9npys")                              #>> path node to the created augmented picture data
 #    extensions for file names and folder names -------------------------------------------------------------------------------------
 ext_unsplitted= '_unsplitted'                                                           #>> extension for the folder tree with the unsplitted SECOND dataset
 ext_recategorized= '_categorized'                                                       #>> extension for the folder tree with the recategorized MAIN dataset
@@ -127,17 +127,17 @@ combine_sets= False                                                             
 # ------------------------- here is the switch to create an extra smaller raw_combined_reduced data set from the maximum RAW data set
 reduce_data= False                                                                      #>> switches the reducing of the number of files of the data sets on=True or off=False
 #-------------------------- here start the switches for the real RAW data preprocessing
-do_data_precheck= True                                                                 #>> switches the data pre check on=True or off=False
-check_duplicates1= True                                                                #>> switches the duplicates check on=True or off
-check_outliers1= True                                                                  #>> switches the outliers check on=True or off
-move_outliers= True                                                                    #>> move all found outliers in subfolders outliers=True or not in each category
-resize_resolution= True                                                                #>> switches the picture resolution resize function on=True or off
-crop_masks= True                                                                       #>> switches crop images with their masks function on=True or off
-normalize_pics= True                                                                   #>> switches the xray normalization function on=True or off
-split_pics= True                                                                       #>> switches the data split function on=True or off
-histogram_adjust= True                                                                 #>> switches the brightness balancing of the images on=True or off
+do_data_precheck= False                                                                 #>> switches the data pre check on=True or off=False
+check_duplicates1= False                                                                #>> switches the duplicates check on=True or off
+check_outliers1= False                                                                  #>> switches the outliers check on=True or off
+move_outliers= False                                                                    #>> move all found outliers in subfolders outliers=True or not in each category
+resize_resolution= False                                                                #>> switches the picture resolution resize function on=True or off
+crop_masks= False                                                                       #>> switches crop images with their masks function on=True or off
+normalize_pics= False                                                                   #>> switches the xray normalization function on=True or off
+split_pics= False                                                                       #>> switches the data split function on=True or off
+histogram_adjust= False                                                                 #>> switches the brightness balancing of the images on=True or off
 augment_pics= False                                                                     #>> switches the augmentation of the images on=True or off
-save_csvs= True                                                                         #>> switches the saving of the images into .csv on=True or off
+save_npy= True                                                                         #>> switches the saving of the images into .csv on=True or off
 # ################################################################################################################################################################
 
 # define base variables
@@ -702,11 +702,11 @@ else:
 
 
 # section 10: convert all .npy images of a given folder tree into one dimensional .npy create one .csv per category and subcategory and store it in an output_folder
-if save_csvs:                                                                                                               #>> if csv export is wanted
+if save_npy:                                                                                                               #>> if csv export is wanted
     success[14]= False
     success_csv= np.zeros(len(new_sub2))
     csv_folder= Path(base_path_csvs)                                                                                        #>> construct the paths to the csvs
-    print(f"\n{'='*50} start image conversion into csv files {'='*80}")
+    print(f"\n{'='*50} start image conversion into .npy files {'='*80}")
     try:                                                                                                                    #>> delete the target folder before create the csv files
         shutil.rmtree(base_path_csvs)
         print(f" ✅ Successfully deleted existing folder: {base_path_csvs}")
@@ -721,19 +721,19 @@ if save_csvs:                                                                   
         start_time[14] = time.time()        
         xray_folder_histogram = os.path.join(base_path_histogram, category, new_sub3[0])                                    #>> define the path to the histogram matched data set 
                 
-        print(f"\n{'>'*30} starting image conversion into csv files for category: '{category}' Go! and fetch a coffee!")        
+        print(f"\n{'>'*30} starting image conversion into .npy files for category: '{category}' Go! and fetch a coffee!")        
         success_csv[mm]= save_images_to_npy(xray_folder_histogram, csv_folder, sub1, category)
 
         end_time[14]= time.time()
-        print(f"{' '*50} the image conversion into csv files for {category} took: {(end_time[14] - start_time[14]):.4f} seconds.")
+        print(f"{' '*50} the image conversion into .npy files for {category} took: {(end_time[14] - start_time[14]):.4f} seconds.")
 
     if (success_csv.all()== True):                                                                                          #>> final test whether all steps in this section have been successful
         success[14]= True
-        print(f"\n ✅ {'='*46} all images of all categories converted into csv files")
+        print(f"\n ✅ {'='*46} all images of all categories converted into .npy files")
     else:
-        print(f" ❌ Error: something went wrong with the image conversion into csv files, please check!")
+        print(f" ❌ Error: something went wrong with the image conversion into .npy files, please check!")
 else:
-    print(f"\n ❌ image conversion into csv files is switched off, set 'save_csvs= True' if needed")
+    print(f"\n ❌ image conversion into .npy files is switched off, set 'save_npy= True' if needed")
 
 
 end_time99 = time.time()
