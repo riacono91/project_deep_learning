@@ -128,10 +128,10 @@ combine_sets= False                                                             
 reduce_data= False                                                                      #>> switches the reducing of the number of files of the data sets on=True or off=False
 #-------------------------- here start the switches for the real RAW data preprocessing
 do_data_precheck= False                                                                 #>> switches the data pre check on=True or off=False
-check_duplicates1= False                                                                #>> switches the duplicates check on=True or off
+check_duplicates1= False                                                               #>> switches the duplicates check on=True or off
 check_outliers1= False                                                                  #>> switches the outliers check on=True or off
 move_outliers= False                                                                    #>> move all found outliers in subfolders outliers=True or not in each category
-resize_resolution= False                                                                #>> switches the picture resolution resize function on=True or off
+resize_resolution= False                                                               #>> switches the picture resolution resize function on=True or off
 crop_masks= False                                                                       #>> switches crop images with their masks function on=True or off
 normalize_pics= False                                                                   #>> switches the xray normalization function on=True or off
 split_pics= False                                                                       #>> switches the data split function on=True or off

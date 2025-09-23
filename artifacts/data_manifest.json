@@ -1,25 +1,7 @@
-﻿
 {
-  "snapshot_id": "demo-setup",
-  "processed_root": "data/processed/5split",
-  "split_paths": ["Train","Val","Test"],
-  "classes": {"COVID": 100, "Non-COVID": 200, "Normal": 180},
-  "total_images": 480,
-  "splits": {
-    "Train": {"COVID": 80, "Non-COVID": 160, "Normal": 140},
-    "Val":   {"COVID": 10, "Non-COVID": 20,  "Normal": 20},
-    "Test":  {"COVID": 10, "Non-COVID": 20,  "Normal": 20}
-  },
-  "switches": {
-    "download_data": false,
-    "unsplit_data": true,
-    "recategorize_data": true,
-    "combine_sets": true,
-    "reduce_data": false,
-    "do_data_precheck": true,
-    "check_duplicates1": true,
-    "resize_resolution": true,
-    "normalize_pics": false,
-    "split_pics": true
-  }
+  "snapshot_id": "raw-combined-demo",
+  "processed_root": "data/download/raw_combined/both_data_sets",
+  "classes": {"COVID": 0, "Non-COVID": 0, "Normal": 0},
+  "total_images": 0,
+  "splits": {"All": {"COVID": 0, "Non-COVID": 0, "Normal": 0}}
 }
