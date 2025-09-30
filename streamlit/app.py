@@ -33,7 +33,7 @@ mani = load_json(artifacts_dir() / "data_manifest.json")  # tiny JSON with snaps
 # 3) Title + very short intro
 # ------------------------------
 st.title("🩻 Project overview")
-st.caption("COVID-19 Chest X-Ray — data preparation → EDA → modeling → explainability → demo")
+st.caption("COVID-19 Chest X-Ray")
 
 # ------------------------------
 # 4) Two-column hero section:
@@ -45,14 +45,15 @@ left, right = st.columns([1.2, 1])
 with left:
     # ---- Objective ----
     section("Objective")
-    st.write(
-        "Building a pipeline to **analyze chest X-ray images** and explore "
-        "machine learning models that can **identify COVID-19-related findings**. "
-        "This includes **data preparation**, **quality checks**, **visual EDA**, "
-        "**baseline modeling**, and **explainability** checks."
+    st.markdown(
+        """
+        - Build a **clean imaging pipeline** for chest X-rays  
+        - Explore **baseline ML models** for COVID-19 findings  
+        - Add **explainability** to support review  
+        """
     )
 
-    # ---- Data sources (Kaggle links) ----
+    # ---- Data set (Kaggle links) ----
     section("Dataset")
     # We construct Kaggle URLs from slugs so it's easy to switch later.
     kaggle_datasets = [
@@ -67,8 +68,7 @@ with left:
     section("Potential applications")
     st.markdown(
         """
-        - **Triage assistance:** highlight suspicious cases for **radiologist review**.
-        - **Teaching & QA:** generate **consistent visuals** (e.g., Grad-CAM) for feedback and training.
+        - **Triage assistance:** flag suspicious cases.
         - **Retrospective analysis:** support **case mix** / drift checks over time.
         - **Workflow prototyping:** evaluate how preprocessing and model choices affect outputs.
         """
@@ -77,42 +77,15 @@ with left:
     st.caption("**Note:** This is a research/education prototype — **not** a diagnostic tool.")
 
 with right:
-    # ---- Large hero image ----
-    section("Sample chest X-ray", "A representative image for the project landing page.")
-    # Prefer a curated hero image in artifacts/hero; fall back gracefully if missing.
-    hero_candidates = list((artifacts_dir() / "hero").glob("*.png"))
-    if hero_candidates:
-        # Show the first found hero image at full column width
-        st.image(str(hero_candidates[0]), caption=hero_candidates[0].name, width="stretch")
+    # ---- Large hero image (no filename displayed) ----
+    section("Sample chest X-ray")
+    hero_dir = Path(__file__).resolve().parents[1] / "artifacts" / "hero"
+    candidates = sorted(hero_dir.glob("*.png"))
+    if candidates:
+        st.markdown('<div class="hero">', unsafe_allow_html=True)
+        st.image(str(candidates[0]), width="stretch")  # no 'caption' arg → no name under image
+        st.markdown('</div>', unsafe_allow_html=True)
     else:
-        # If you haven't dropped a file yet, show a placeholder
         st.info("Add a PNG to **artifacts/hero/** (e.g., `hero_xray.png`) to display it here.")
 
-# ------------------------------
-# 5) Quick KPIs (from data_manifest.json)
-#     If you run your prep and export this JSON, these will auto-fill.
-# ------------------------------
-st.markdown("")  # small spacing
-k1, k2, k3 = st.columns(3)
-with k1:
-    st.metric("Data snapshot", (mani or {}).get("snapshot_id", "—"))
-with k2:
-    st.metric("Total images", (mani or {}).get("total_images", "—"))
-with k3:
-    classes = (mani or {}).get("classes", {})
-    st.metric("Classes", ", ".join(classes.keys()) if classes else "—")
-
-# ------------------------------
-# 6) (Optional) add an overview/pipeline diagram later
-#     Save a file like artifacts/curves/overview_pipeline.png and show it here.
-# ------------------------------
-st.markdown('<div class="card">', unsafe_allow_html=True)
-section("What this app contains", "A tour of the whole pipeline.")
-st.write(
-    "- **Data** — snapshot of sources, structure, and preparation choices\n"
-    "- **EDA** — class balance, sizes, brightness/contrast; sample gallery\n"
-    "- **Modeling** — experiments table and key curves (ROC/PR)\n"
-    "- **Explainability** — Grad-CAM overlays / notes\n"
-    "- **Demo** — upload an image to run a lightweight inference (later)"
-)
-st.markdown('</div>', unsafe_allow_html=True)
+# -----------
