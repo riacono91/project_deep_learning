@@ -9,20 +9,27 @@ def inject_css() -> None:
     st.markdown(
         """
         <style>
-        /* Space the main container a bit */
         .block-container { padding-top: 2rem; padding-bottom: 3rem; }
 
-        /* Cards: subtle glass on dark background */
+        /* Card (keep for general sections) */
         .card {
-            background: rgba(17, 24, 39, 0.75);           /* translucent slate */
-            border: 1px solid rgba(103, 232, 249, 0.08);  /* faint cyan border */
+            background: rgba(17, 24, 39, 0.75);
+            border: 1px solid rgba(103, 232, 249, 0.08);
             border-radius: 16px;
             padding: 16px 18px;
             margin-bottom: 16px;
             box-shadow: 0 1px 12px rgba(0,0,0,0.25);
         }
 
-        /* Section headers */
+        /* Borderless, clean container for figure + lead text */
+        .img-card {
+            background: transparent;
+            border: 0;
+            border-radius: 0;
+            padding: 0;
+            margin: 0 0 18px 0;
+        }
+
         .section-title {
             font-weight: 700;
             font-size: 1.05rem;
@@ -36,18 +43,22 @@ def inject_css() -> None:
             margin-bottom: .75rem;
         }
 
-        /* Big hero image container (edge-to-edge inside its column) */
-        .hero {
-            border-radius: 14px;
-            overflow: hidden;
-            border: 1px solid rgba(103, 232, 249, 0.12);
-        }
-        /* Remove default image margins; keep no caption */
+        /* Big hero container (Overview page) */
+        .hero { border-radius: 14px; overflow: hidden;
+                border: 1px solid rgba(103, 232, 249, 0.12); }
         .stImage { margin: 0; }
+
+        /* Lead line above figures */
+        .figure-lead {
+            margin: 0 0 8px 0;
+            font-weight: 600;
+            color: #e5f0f7;
+        }
         </style>
         """,
         unsafe_allow_html=True,
     )
+
 
 def section(title: str, caption: str | None = None) -> None:
     """Consistent section header + optional caption."""

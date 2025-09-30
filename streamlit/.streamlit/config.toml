@@ -1,12 +1,14 @@
-[theme]
-base = "dark"
-primaryColor = "#67e8f9"          # cyan accent (like medical imaging UIs)
-backgroundColor = "#0b1217"       # deep bluish/charcoal
-secondaryBackgroundColor = "#111827"  # card panels (slate)
-textColor = "#e5f0f7"             # soft off-white
+# ---------------- Streamlit theme and layout ------------------------
 
-[server]
-headless = true
+[theme]
+base = "dark"                                                                    # light or dark theme
+primaryColor = "#67e8f9"                                                   # blue accent for metrics / links
+backgroundColor = "#0b1217"                                                # page background
+secondarybackgroundColor = "#111827"                                       # cards / containers
+textColor = "#e5f0f7"                                                      # black text for contrast
+
+[server]                                                                            
+headless = true                                                                      # standard for local dev/demos
 
 [browser]
-gatherUsageStats = false
+gatherUsageStats = false                                                             # privacy friendly

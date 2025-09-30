@@ -24,19 +24,13 @@ st.set_page_config(
 inject_css()                         # Apply our small CSS tweaks
 
 # ------------------------------
-# 2) Optional: read snapshot KPIs
-#    (If file doesn't exist yet, we'll just show dashes.)
-# ------------------------------
-mani = load_json(artifacts_dir() / "data_manifest.json")  # tiny JSON with snapshot info (you'll fill later)
-
-# ------------------------------
-# 3) Title + very short intro
+# 2) Title + very short intro
 # ------------------------------
 st.title("🩻 Project overview")
 st.caption("COVID-19 Chest X-Ray")
 
 # ------------------------------
-# 4) Two-column hero section:
+# 3) Two-column hero section:
 #    - Left: Objective + Kaggle links + Applications
 #    - Right: Large X-ray hero image
 # ------------------------------
@@ -78,7 +72,7 @@ with left:
 
 with right:
     # ---- Large hero image (no filename displayed) ----
-    section("Sample chest X-ray")
+    section("")
     hero_dir = Path(__file__).resolve().parents[1] / "artifacts" / "hero"
     candidates = sorted(hero_dir.glob("*.png"))
     if candidates:
@@ -89,3 +83,21 @@ with right:
         st.info("Add a PNG to **artifacts/hero/** (e.g., `hero_xray.png`) to display it here.")
 
 # -----------
+# 4) Copyright & Acknowledgements (from your main script header)
+st.markdown('<div class="card">', unsafe_allow_html=True)
+section("Copyright & Acknowledgements")
+st.markdown(
+    """
+    The X-ray data and masks used here build on the following works:
+
+    - M.E.H. **Chowdhury**, T. **Rahman**, A. **Khandakar**, R. **Mazhar**, M.A. **Kadir**, Z.B. **Mahbub**, K.R. **Islam**,  
+      M.S. **Khan**, A. **Iqbal**, N. **Al-Emadi**, M.B.I. **Reaz**, M.T. **Islam** (2020).  
+      *Can AI help in screening Viral and COVID-19 pneumonia?* IEEE Access, **8**, 132665-132676.
+
+    - **Rahman**, T., **Khandakar**, A., **Qiblawey**, Y., **Tahir**, A., **Kiranyaz**, S., **Kashem**, S.B.A., **Islam**, M.T.,  
+      **Maadeed**, S.A., **Zughaier**, S.M., **Khan**, M.S., **Chowdhury**, M.E. (2020).  
+      *Exploring the Effect of Image Enhancement Techniques on COVID-19 Detection using Chest X-ray Images.*  
+      arXiv:2012.02238.
+    """
+)
+st.markdown('</div>', unsafe_allow_html=True)
