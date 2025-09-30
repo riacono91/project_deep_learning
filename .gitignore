@@ -166,6 +166,7 @@ cython_debug/
 data/
 backup/
 data_min/processed
+reports/backup
 
 #files
 nix*.*
