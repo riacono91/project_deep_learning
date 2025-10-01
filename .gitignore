@@ -167,6 +167,9 @@ data/
 backup/
 data_min/processed
 reports/backup
+data-min/
+data_min/
+resnet50*.*
 
 #files
 nix*.*
