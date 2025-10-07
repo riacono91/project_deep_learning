@@ -127,13 +127,15 @@ combine_sets= False                                                             
 # ------------------------- here is the switch to create an extra smaller raw_combined_reduced data set from the maximum RAW data set
 reduce_data= False                                                                      #>> switches the reducing of the number of files of the data sets on=True or off=False
 #-------------------------- here start the switches for the real RAW data preprocessing
-do_data_precheck= False                                                                  #>> switches the data pre check on=True or off=False
-check_duplicates1= False                                                                 #>> switches the duplicates check on=True or off
-resize_resolution= False                                                                 #>> switches the picture resolution resize function on=True or off
-crop_masks= False                                                                        #>> switches crop images with their masks function on=True or off
-normalize_pics= False                                                                    #>> switches the xray normalization function on=True or off
-split_pics= False                                                                        #>> switches the data split function on=True or off
-balance_brightness= True                                                                #>> switches the brightness balancing of the images on=True or off
+do_data_precheck= False                                                                 #>> switches the data pre check on=True or off=False
+check_duplicates1= False                                                                #>> switches the duplicates check on=True or off
+check_outliers1= False                                                                  #>> switches the outliers check on=True or off
+move_outliers= False                                                                    #>> move all found outliers in subfolders outliers=True or not in each category
+resize_resolution= False                                                                #>> switches the picture resolution resize function on=True or off
+crop_masks= False                                                                       #>> switches crop images with their masks function on=True or off
+normalize_pics= False                                                                   #>> switches the xray normalization function on=True or off
+split_pics= False                                                                       #>> switches the data split function on=True or off
+histogram_adjust= False                                                                 #>> switches the brightness balancing of the images on=True or off
 augment_pics= False                                                                     #>> switches the augmentation of the images on=True or off
 save_npy= True                                                                         #>> switches the saving of the images into .csv on=True or off
 # ################################################################################################################################################################
