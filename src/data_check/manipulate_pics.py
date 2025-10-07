@@ -565,12 +565,13 @@ def histogram_match(input_folder, output_folder, splits_dict, category, image_su
         return (success1)
 
     ref_img_mean = np.mean(np.stack(ref_images, axis=0), axis=0)                                            #>> Compute the mean image to use as reference
-    ref_img_mean_uint8 = exposure.rescale_intensity(ref_img_mean, out_range=(0, 255)).astype(np.uint8)      #>> make sure mean image is in a suitable format (e.g., uint8) for histogram matching
+    # ref_img_mean_uint8 = exposure.rescale_intensity(ref_img_mean, out_range=(0, 255)).astype(np.uint8)      #>> make sure mean image is in a suitable format (e.g., uint8) for histogram matching
+    ref_img_mean_norm = exposure.rescale_intensity(ref_img_mean, out_range=(0,1)).astype(np.float32)
 
     if reference_path:                                                                                      #>> Save the reference image if a reference path is provided
         ref_name = f"{category}_reference"
-        np.save(reference_path / f"{ref_name}.npy", ref_img_mean_uint8)                                     #>> Save as .npy file
-        np.savetxt(reference_path / f"{ref_name}.csv", ref_img_mean_uint8, fmt="%d", delimiter=",")         #>> Save as .csv file
+        np.save(reference_path / f"{ref_name}.npy", ref_img_mean_norm)                                     #>> Save as .npy file
+        np.savetxt(reference_path / f"{ref_name}.csv", ref_img_mean_norm, fmt="%d", delimiter=",")         #>> Save as .csv file
         print(f" ✅ Reference mean image saved to {reference_path / ref_name}.npy")
 
     for split in splits_dict.values():                                                                      #>> Apply to all given split sub folder (Train, Test, Val)                        
@@ -588,7 +589,8 @@ def histogram_match(input_folder, output_folder, splits_dict, category, image_su
             try:
                 input_img = np.load(img_file)                                                               #>> load image
                 
-                matched_img = exposure.match_histograms(input_img, ref_img_mean_uint8)                      # Apply histogram matching to the image
+                # matched_img = exposure.match_histograms(input_img, ref_img_mean_uint8)    
+                matched_img = exposure.match_histograms(input_img, ref_img_mean_norm)                  # Apply histogram matching to the image
                 out_path_npy = out_dir / img_file.name
                 np.save(out_path_npy, matched_img)                                                          # Save the matched image
 
