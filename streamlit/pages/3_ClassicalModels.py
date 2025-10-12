@@ -215,7 +215,7 @@ with st.expander("Show LDA confusion matrix — 3 classes (Test)"):
 _br()
 
 # E) Takeaways
-st.markdown('<div class="xray-title">Key takeaways</div>', unsafe_allow_html=True)
-st.write("- Classical baselines beat chance but struggle with overlapping manifolds.")
+st.markdown('<div class="xray-title">Conclusions</div>', unsafe_allow_html=True)
+st.write("- Classical models struggle with overlapping.")
 st.write("- Even after PCA, hundreds of components are needed → still high-dimensional.")
-st.write("- Next: stronger classical baselines (SVM/LogReg on PCA) → then CNNs/transfer learning for localized lung cues.")
+#st.write("- Next: stronger classical baselines (SVM/LogReg on PCA) → then CNNs/transfer learning for localized lung cues.")?
