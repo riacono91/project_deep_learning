@@ -51,7 +51,7 @@ def get_preprocessing_transforms(target_size= 256, augment= False, mean_vals= No
 
 #
 #>> Define a function to show some of the loaded images. ATTENTION this works with 2 dimensional images only.  NOT with flattened ones
-def show_images_fixed(dataloader= None, classes= None, output_dir= None, split_type1= None, categories_str1= None, batch_size1= None ):    
+def show_images_fixed(dataloader= None, classes= None, output_dir= None, plot_info= None, save_name= None):    
     #
     # Plots a batch of images by dynamically scaling its contrast,    # 
     # The incoming image data is still a 3-channel pytorch tensor (C, H, W)
@@ -78,13 +78,11 @@ def show_images_fixed(dataloader= None, classes= None, output_dir= None, split_t
             axes[i].set_title(classes[labels[i].item()])
             #axes[i].axis('off')
 
-        model_info= (                                                                                           #>> create the suptitle for the plot
-        f"Random control images of loaded data set: {split_type1}\n "
-        f" with the categories: {categories_str1} and batch_size: {batch_size1}\n"
-        f" image shape: {shape1}")       
+        model_info= ( f"{plot_info}\n image shape: {shape1}")                                                   #>> create the suptitle for the plot
+               
         plt.suptitle(model_info, fontsize=16, y=1.02)                                                           # y=1.02 ensures title is slightly above the subplots
         plt.tight_layout(rect=[0, 0, 1, 0.95])                                                                  # Adjust layout to ensure suptitle fits without overlapping
-        plot_filename1= os.path.join(output_dir, f"control_images_of_loaded_{split_type1}-dataset_with_{categories_str1}.png")
+        plot_filename1= os.path.join(output_dir, save_name)
         plt.savefig(plot_filename1, bbox_inches="tight", dpi=150)
         plt.show();
         plt.close()
@@ -133,7 +131,8 @@ class NumPyDataset(Dataset):
         label = self.labels[idx] 
 
         image_float = image_np.astype(np.float32)                                           #>> Ensure it's a 2D array and correct dtype (float32)
-        if image_float.max() > 1.0:
+        if image_float.max() > 1.1:                                                         #>> check if the image is already normalized with a tiny safety margin
+            print(f" ⚠️ something is wrong with the image data! Image at index {idx} has max pixel value {image_float.max():.2f}, normalizing to [0, 1].")
             image_float /= 255.0                                                            #>> normalize the image from 0 to 1.0 IF NOT ALREADY DONE
 
         image_tensor = torch.from_numpy(image_float).unsqueeze(0)                           #>> Convert to PyTorch Tensor: (H, W) -> (C=1, H, W)(256, 256) -> (1, 256, 256) 
@@ -157,18 +156,23 @@ def evaluate(dataloader1= None, criterion1= None, model1= None, device1= None):
         X_batch = X_batch.to(device1)
         y_batch = y_batch.to(device1)
         with torch.no_grad():                                                           #>> NO gradient update
-            y_pred = model1(X_batch)                                                     #>> Model prediction for a given batch
-        loss = criterion1(y_pred, y_batch)                                               #>> the loss function
+            y_pred = model1(X_batch)                                                    #>> Model prediction for a given batch
+        loss = criterion1(y_pred, y_batch)                                              #>> the loss function
         loss_val_total += loss.item()                                                   #>> Accumulate loss function of all data batches
         predictions.extend(y_pred.detach().cpu().numpy())                               #>>  Save predictions to use them later 
         true_vals.extend(y_batch.cpu().numpy())                                         #>> Save the real values ​​to use them later
 
-    loss_val_avg = loss_val_total / len(dataloader1)                                 #>> average Loss of the val dataset
+    loss_val_avg = loss_val_total / len(dataloader1)                                    #>> average Loss of the val dataset
     predictions = np.array(predictions)                                                 #>> store the predictions for all 3 channels in numpy array    
     predictions = np.argmax(predictions, axis=1)                                        #>> extract the class label with the highest prediction  
     true_vals = np.array(true_vals)                                                     #>> store true values in numpy array    
 
-    return {"loss":loss_val_avg, "accuracy":accuracy_score(true_vals, predictions)}
+    return {                                                                            #>> return a dictionary with all relevant metrics
+        "loss": loss_val_avg, 
+        "accuracy": accuracy_score(true_vals, predictions),
+        "true_labels": true_vals,  
+        "predicted_labels": predictions
+    }
 
 #
 # define the function to show the directory structure

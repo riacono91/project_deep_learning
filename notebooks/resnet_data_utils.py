@@ -131,7 +131,8 @@ class NumPyDataset(Dataset):
         label = self.labels[idx] 
 
         image_float = image_np.astype(np.float32)                                           #>> Ensure it's a 2D array and correct dtype (float32)
-        if image_float.max() > 1.0:
+        if image_float.max() > 1.1:                                                         #>> check if the image is already normalized with a tiny safety margin
+            print(f" ⚠️ something is wrong with the image data! Image at index {idx} has max pixel value {image_float.max():.2f}, normalizing to [0, 1].")
             image_float /= 255.0                                                            #>> normalize the image from 0 to 1.0 IF NOT ALREADY DONE
 
         image_tensor = torch.from_numpy(image_float).unsqueeze(0)                           #>> Convert to PyTorch Tensor: (H, W) -> (C=1, H, W)(256, 256) -> (1, 256, 256) 
