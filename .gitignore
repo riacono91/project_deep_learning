@@ -169,7 +169,8 @@ data_min/processed
 reports/backup
 data-min/
 data_min/
-
+resnet50_trainings/
+resnet50_output/
 
 #files
 nix*.*
