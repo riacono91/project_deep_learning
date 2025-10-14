@@ -3,7 +3,7 @@
 # project mentor: 
 # project team: Rita, Nizar, Stephen
 # project kick off: 2025-08-11
-# verion: 2025-09-04
+# verion: 2025-10-07
 # Type: Main
 # Task: this is the main program for the covid-19 xray detection project
 # It is split in a cascade of task sections for the different steps. The section numbers are:
@@ -136,8 +136,8 @@ crop_masks= False                                                               
 normalize_pics= False                                                                   #>> switches the xray normalization function on=True or off
 split_pics= False                                                                       #>> switches the data split function on=True or off
 histogram_adjust= False                                                                 #>> switches the brightness balancing of the images on=True or off
-augment_pics= False                                                                     #>> switches the augmentation of the images on=True or off
-save_npy= True                                                                         #>> switches the saving of the images into .csv on=True or off
+augment_pics= True                                                                     #>> switches the augmentation of the images on=True or off
+save_npy= False                                                                         #>> switches the saving of the images into .csv on=True or off
 # ################################################################################################################################################################
 
 # define base variables
@@ -315,11 +315,6 @@ if do_data_precheck:                                                            
             exit()        
         success_coherence[mm]= check_coherence(xray_folder_raw, masks_folder_raw, metadata_df)                              #>> Check 1: that masks, xrays and excel entries match for EACH category
         success_blackW[mm], inconsistent_masks= check_pixels_blackwhite(masks_folder_raw)                                   #>> Check 2: that all masks pictures contain black and white only
-
-        brightness_threshold= (30, 220)                                                                                     #>> define thresholds for brightness and contrast checks                
-        contrast_threshold=(0.1, 0.9)
-        move_outliers= True                                                                                                 #>> move outliers in subfolder outliers=True or not 
-        success_outliers, outliers= check_outliers(xray_folder_raw, brightness_threshold, contrast_threshold, move_outliers)      #>> Check 3: check for brightness and contrast outliers in the xrays
 
         end_time[2] = time.time()
         print(f"{' '*50} the pre check for {category} took: {(end_time[2] - start_time[2]):.4f} seconds.")
