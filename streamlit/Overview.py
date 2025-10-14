@@ -67,7 +67,7 @@ with left:
         - **Workflow prototyping:** evaluate how preprocessing and model choices affect outputs.
         """
     )
-    # A small safety / scope note is a good practice for medical content
+    # A small note as a good practice for medical content
     st.caption("**Note:** This is a research/education prototype — **not** a diagnostic tool.")
 
 with right:
@@ -82,8 +82,24 @@ with right:
     else:
         st.info("Add a PNG to **artifacts/hero/** (e.g., `hero_xray.png`) to display it here.")
 
+# ------------------------------
+# 4) Contributors (new section)
+# ------------------------------
+st.markdown('<div class="card">', unsafe_allow_html=True)
+section("Contributors")
+st.markdown(
+    """
+    - Stephen Rudzewski  
+    - Rita Iacono  
+    - Nizar Shayya
+    """
+)
+st.markdown('</div>', unsafe_allow_html=True)
+
+
 # -----------
-# 4) Copyright & Acknowledgements (from your main script header)
+# 5) Copyright & Acknowledgements (from your main script header)
+# -----------
 st.markdown('<div class="card">', unsafe_allow_html=True)
 section("Copyright & Acknowledgements")
 st.markdown(
