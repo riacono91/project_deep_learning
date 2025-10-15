@@ -104,24 +104,30 @@ else:
 # STEP 2 — Outlier screening (brightness & contrast)
 #--------------------------------------------------
 if _HAS_UI_HELPERS:
-    section("Step 2 — Screening for Outliers", "Flagging images that look atypical.")
+    section("Step 2 — Screening for Outliers", "Flagging and removing images that look atypical.")
 else:
     st.subheader("Step 2 — Outlier screening")
 
 st.markdown(
     """
 - Flagging unusual **brightness / contrast**.  
-- Goal: catch scans that are too dark/bright or that look odd.
+- Goal: catch scans that are too dark/bright or that look odd, and remove them.
     """
 )
 
-lead("Examples of outliers (for review or deletion?):")
+lead("Examples of outliers ")
 two_cols(img_outlier_examples_b, img_outlier_examples_c, "Brightness outliers", "Contrast outliers")
 
-with st.expander("Show diagnostic plots (distributions & scatter)"):
-    two_cols(diag_b_hist, diag_c_hist, "Brightness histograms", "Contrast histograms")
-    two_cols(diag_b_scatt, diag_c_scatt, "Brightness scatter", "Contrast scatter")
-    two_cols(diag_b_pair, diag_c_pair, "Brightness side-by-side", "Contrast side-by-side")
+
+if st.checkbox("Show Brightness and Contrast distributions of outliers", value=False):
+    two_cols(diag_b_hist,  diag_c_hist,  "Brightness histograms", "Contrast histograms")
+    two_cols(diag_b_scatt, diag_c_scatt, "Brightness scatter",   "Contrast scatter")
+    two_cols(diag_b_pair,  diag_c_pair,  "Brightness side-by-side", "Contrast side-by-side")
+
+#with st.expander("Show diagnostic plots (distributions & scatter)"):
+#    two_cols(diag_b_hist, diag_c_hist, "Brightness histograms", "Contrast histograms")
+#    two_cols(diag_b_scatt, diag_c_scatt, "Brightness scatter", "Contrast scatter")
+#    two_cols(diag_b_pair, diag_c_pair, "Brightness side-by-side", "Contrast side-by-side")
 
 #-------------------------------
 # STEP 3 — Matching resolution
@@ -189,7 +195,7 @@ st.markdown(
 # STEP 7 — Histogram adjustment (align sources)
 #-----------------------------------------
 if _HAS_UI_HELPERS:
-    section("Step 7 — Histogram adjustment", "Reduce acquisition drift across sources.")
+    section("Step 7 — Histogram adjustment", "Adjusting brightness balance across the dataset.")
 else:
     st.subheader("Step 7 — Histogram adjustment")
 
@@ -217,7 +223,7 @@ else:
 st.markdown(
     """
 - Create extra training variants (e.g., **horizontal flip**, small **rotations**, **brightness/contrast**, **zoom**, **crop**).  
-- Applied **only on Train** to avoid contaminating validation/test.
+- Applied **only on Train**.
     """
 )
 
@@ -226,13 +232,12 @@ st.markdown(
 # STEP 9 — Save artifacts for modeling
 #-----------------------------------------
 if _HAS_UI_HELPERS:
-    section("Step 9 — Save modeling artifacts", "Exactly what the models consume.")
+    section("OPTIONAL: Step 9 — Save modeling artifacts", "Convert into one-dimensional numpy files.")
 else:
     st.subheader("Step 9 — Save modeling artifacts")
 
 st.markdown(
-    """
-- **2D `.npy` arrays** (post-crop/normalize/histogram) → for **CNN/transfer learning**.  
-- **Flattened 1D** (if needed) → for **classical/MLP** baselines.  
+    """ 
+- **Flattened 1D** (if needed) → for **classical** models.  
     """
 )
