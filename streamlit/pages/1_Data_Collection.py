@@ -48,7 +48,7 @@ st.caption("How the data was assembled before preprocessing.")
 spacer()
 
 #---------------------
-# 3) Resolve repo root
+# 3) Repo root
 #---------------------
 repo_root = Path(__file__).resolve().parents[2]
 
