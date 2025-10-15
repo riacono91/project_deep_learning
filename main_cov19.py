@@ -3,7 +3,7 @@
 # project mentor: 
 # project team: Rita, Nizar, Stephen
 # project kick off: 2025-08-11
-# verion: 2025-09-14
+# verion: 2025-10-07
 # Type: Main
 # Task: this is the main program for the covid-19 xray detection project
 # It is split in a cascade of task sections for the different steps. The section numbers are:
@@ -135,9 +135,9 @@ resize_resolution= False                                                        
 crop_masks= False                                                                       #>> switches crop images with their masks function on=True or off
 normalize_pics= False                                                                   #>> switches the xray normalization function on=True or off
 split_pics= False                                                                       #>> switches the data split function on=True or off
-histogram_adjust= True                                                                 #>> switches the brightness balancing of the images on=True or off
-augment_pics= False                                                                     #>> switches the augmentation of the images on=True or off
-save_npy= True                                                                         #>> switches the saving of the images into .csv on=True or off
+histogram_adjust= False                                                                 #>> switches the brightness balancing of the images on=True or off
+augment_pics= True                                                                     #>> switches the augmentation of the images on=True or off
+save_npy= False                                                                         #>> switches the saving of the images into .csv on=True or off
 # ################################################################################################################################################################
 
 # define base variables
