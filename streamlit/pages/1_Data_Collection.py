@@ -1,7 +1,8 @@
 # streamlit/pages/1_Dataset.py
-# ------------------------------------------------------------
-# "Dataset Collection" page — how raw data was assembled
-# ------------------------------------------------------------
+
+# ==========================
+# "Dataset Collection" page
+# ==========================
 
 import streamlit as st
 from pathlib import Path
@@ -13,47 +14,74 @@ try:
 except Exception:
     _HAS_UI_HELPERS = False
 
+#----------------
 # 1) Page config
+#----------------
 st.set_page_config(page_title="Dataset Collection", page_icon="📦", layout="wide")
 if _HAS_UI_HELPERS:
     inject_css()
 
-# 2) Header
-st.header("📦 Dataset Collection")
-st.caption("How the data was assembled before preprocessing.")
+st.markdown("""
+<style>
+  .main .block-container { max-width: 1100px; padding-top: 0.6rem; padding-bottom: 1.2rem; }
+  .stImage img { max-height: 620px; object-fit: contain; }
+  .spacer { height: 0.6rem; }
+</style>
+""", unsafe_allow_html=True)
 
+def spacer(lines: int = 1):
+    st.markdown("<div class='spacer'></div>" * lines, unsafe_allow_html=True)
+
+def show_centered_image(path: Path, caption: str | None = None, px: int = 900):
+    if path.exists():
+        left, mid, right = st.columns([1, 3, 1])
+        with mid:
+            st.image(str(path), caption=caption, width=px)
+    else:
+        st.error(f"Missing image: {path}")
+
+#-----------
+# 2) Header
+#-----------
+st.header("📦 Data Collection")
+st.caption("How the data was assembled before preprocessing.")
+spacer()
+
+#---------------------
 # 3) Resolve repo root
+#---------------------
 repo_root = Path(__file__).resolve().parents[2]
 
+#--------------------
 # 4) Paths to figures
+#--------------------
 viz_dir = repo_root / "src" / "visualization" / "histogram_dataset_comparison"
-img_total_all       = viz_dir / "total_images_all_datasets.png"
-img_original_split  = viz_dir / "first_dataset_categorized_second_dataset_lungSegmData.png"
-img_merged_preproc  = viz_dir / "merged_dataset_used_for_preprocessing.png"
-img_final_compare   = viz_dir / "final_comparison_all_datasets.png"
-flowchart_path      = repo_root / "reports" / "cov19_raw_data_structure_SR_20250920.png"
+img1_totals         = viz_dir / "total_images_all_datasets.png"
+img2_original_split = viz_dir / "first_dataset_categorized_second_dataset_lungSegmData.png"
+img3_merged_preproc = viz_dir / "merged_dataset_used_for_preprocessing.png"
+img4_final_compare  = viz_dir / "final_comparison_all_datasets.png"
+flowchart_path      = repo_root / "reports" / "figures_data_preparation" / "cov19_raw_data_structure_SR_20250920.png"
 
+#-------------------------------
 # 5) Overview + flowchart toggle
+#-------------------------------
 if _HAS_UI_HELPERS:
     section("Overview", "High-level view of our sources and assembly flow.")
 else:
     st.subheader("Overview")
 
-with st.container():
-    st.markdown(
-        """
-        We started with two public datasets (Radiography + lung masks), then assembled a
-        coherent dataset before any preprocessing. The steps below summarize this phase.
-        """
-    )
-    show_flow = st.checkbox("Data Structure", value=False)
-    if show_flow:
-        if flowchart_path.exists():
-            st.image(str(flowchart_path), use_container_width=True)
-        else:
-            st.error(f"Missing flowchart image: {flowchart_path}")
+st.markdown(
+    "We started with two public datasets (Radiography + lung masks) and assembled a "
+    "coherent dataset before any preprocessing."
+)
 
+if st.checkbox("Data structure flowchart", value=False):
+    show_centered_image(flowchart_path, px=900)
+spacer()
+
+#--------------------------------------------------
 # 6) Raw data assembly steps (before preprocessing)
+#--------------------------------------------------
 if _HAS_UI_HELPERS:
     section("Raw data assembly (before preprocessing)")
 else:
@@ -63,67 +91,45 @@ st.markdown(
     """
 1. **Download data**  
    - **COVID-19 Radiography Database** and **COVID-QU-Ex** (lung masks).
+"""
+)
+spacer()
 
+st.markdown(
+    """
 2. **Unsplitting COVID-QU-Ex**  
-   - Recombine original *Train/Val/Test* into a **single tree** (keeps file organization simple).
+   – Recombine original *Train/Val/Test* into a **single tree** (simpler organization).
+    """
+)
+spacer()
 
+st.markdown(
+    """
 3. **Recategorization of Radiography dataset**  
-   - Merge original `Lung_Opacity` and `Viral Pneumonia` into **Non-COVID** → unified classes:  
+   – Merge `Lung_Opacity` and `Viral Pneumonia` into **Non-COVID** → unified classes:  
      **COVID**, **Non-COVID**, **Normal**.
+    """
+)
+if st.checkbox("Oiginal datasets view (before merge/after recategorization)", value=False):
+    show_centered_image(img2_original_split, px=900)
+spacer()
 
+st.markdown(
+    """
 4. **Combine sets**  
-   - Integrate **COVID-QU-Ex** (images + masks) into the recategorized Radiography set to create a
+   – Integrate **COVID-QU-Ex** (images + masks) into the recategorized Radiography set to create a
      **single working raw dataset** ready for preprocessing.
     """
 )
+if st.checkbox("Merged working dataset used for preprocessing", value=False):
+    show_centered_image(img3_merged_preproc, px=900)
+spacer()
 
-# 7) Figures — tell the story in order
-# 7a) Totals across sources (how big is everything?)
-if _HAS_UI_HELPERS:
-    section("We have 55,000 images after combining the 2 datasets")
-st.markdown(
-    '<p class="figure-lead">Total images across the two datasets before and after merging</p>',
-    unsafe_allow_html=True,
-)
-if img_total_all.exists():
-    st.image(str(img_total_all), use_container_width=True)
-else:
-    st.error(f"Missing image: {img_total_all}")
+#image 4 here (totals)
+if st.checkbox("Final unified structure / class balance", value=False):
+    show_centered_image(img4_final_compare, px=900)
+spacer()
 
-# 7b) Original category view + lung mask dataset
-if _HAS_UI_HELPERS:
-    section("Original Datasets")
-st.markdown(
-    '<p class="figure-lead">Dataset structure before and after recategorization</p>',
-    unsafe_allow_html=True,
-)
-if img_original_split.exists():
-    st.image(str(img_original_split), use_container_width=True)
-else:
-    st.error(f"Missing image: {img_original_split}")
-
-# 7c) The merged working dataset used for preprocessing
-if _HAS_UI_HELPERS:
-    section("Merged Dataset")
-st.markdown(
-    '<p class="figure-lead">Dataset structure before and after merging</p>',
-    unsafe_allow_html=True,
-)
-if img_merged_preproc.exists():
-    st.image(str(img_merged_preproc), use_container_width=True)
-else:
-    st.error(f"Missing image: {img_merged_preproc}")
-
-# 7d) Final comparison figure (sanity check on the unified structure)
-if _HAS_UI_HELPERS:
-    section("Datset Structure")
-st.markdown(
-    '<p class="figure-lead">Final structure before and after merging</p>',
-    unsafe_allow_html=True,
-)
-if img_final_compare.exists():
-    st.image(str(img_final_compare), use_container_width=True)
-else:
-    st.error(f"Missing image: {img_final_compare}")
-
+if st.checkbox("Total images across sources (before/after merging)", value=False):
+    show_centered_image(img1_totals, px=900)
 

@@ -18,9 +18,21 @@ st.set_page_config(page_title="Data preprocessing & QC", page_icon="🧼", layou
 if _HAS_UI_HELPERS:
     inject_css()
 
+st.markdown("""
+<style>
+  .main .block-container {
+    max-width: 1100px;
+    padding-top: 1rem;
+    padding-bottom: 2rem;
+  }
+  /* keep huge/tall images sane */
+  .stImage img { max-height: 680px; object-fit: contain; }
+</style>
+""", unsafe_allow_html=True)
+
 # ---- Header
 st.header("🧼 Data preprocessing & Quality Control")
-st.caption("Preparing images for model training.")
+st.caption("")
 
 # ---- Repo root
 repo_root = Path(__file__).resolve().parents[2]
@@ -112,6 +124,7 @@ st.markdown(
     """
 - Flagging unusual **brightness / contrast**.  
 - Goal: catch scans that are too dark/bright or that look odd, and remove them.
+- We sorted out 766 images.
     """
 )
 
@@ -120,7 +133,7 @@ two_cols(img_outlier_examples_b, img_outlier_examples_c, "Brightness outliers", 
 
 
 if st.checkbox("Show Brightness and Contrast distributions of outliers", value=False):
-    two_cols(diag_b_hist,  diag_c_hist,  "Brightness histograms", "Contrast histograms")
+    two_cols(diag_b_hist,  diag_c_hist,  "Brightness histograms (277 images)", "Contrast histograms (626 images)")
     two_cols(diag_b_scatt, diag_c_scatt, "Brightness scatter",   "Contrast scatter")
     two_cols(diag_b_pair,  diag_c_pair,  "Brightness side-by-side", "Contrast side-by-side")
 
@@ -152,8 +165,11 @@ if _HAS_UI_HELPERS:
 else:
     st.subheader("Step 4 — Mask-crop lungs")
 
-if st.checkbox("Brightness and Contrast distributions after mask-cropping", value=False):
-    two_cols(img_bright_maskcrop, img_contrast_maskcrop, "Brightness (cropped)", "Contrast (cropped)")
+if st.checkbox("Before and after maskcropping", value=False):
+    show_img(img_sample_maskcrop)#, img_sample_maskcrop, " ", " ")
+
+#if st.checkbox("Brightness and Contrast distributions after mask-cropping", value=False):
+#    two_cols(img_bright_maskcrop, img_contrast_maskcrop, "Brightness (cropped)", "Contrast (cropped)")
 
 #lead("Before and after applying the mask-cropping to the X-rays:")
 #show_img(img_sample_maskcrop)
@@ -171,7 +187,8 @@ else:
 
 st.markdown("- Here we tranform X-rays into numpy arrays.")
 
-if st.checkbox("Show distribution snapshots after normalization", value=False):
+if st.checkbox("Distribution before and after normalization", value=False):
+    two_cols(img_bright_maskcrop, img_contrast_maskcrop, "Brightness (cropped)", "Contrast (cropped)")
     two_cols(img_bright_norm, img_contrast_norm, "Brightness (normalized)", "Contrast (normalized)")
 
 #lead("Distributions after normalization:")
@@ -195,14 +212,13 @@ st.markdown(
 # STEP 7 — Histogram adjustment (align sources)
 #-----------------------------------------
 if _HAS_UI_HELPERS:
-    section("Step 7 — Histogram adjustment", "Adjusting brightness balance across the dataset.")
+    section("Step 7 — Histogram adjustment", "")
 else:
     st.subheader("Step 7 — Histogram adjustment")
 
 st.markdown(
     """
-- Match brightness/contrast **using the Train split** as reference (per class),  
-  then apply same mapping to **Val/Test** to reduce domain shift.
+- Match brightness and contrast **using the Train split** as reference (per class), then apply same mapping to **Val and Test dataset**.
     """
 )
 
@@ -216,14 +232,14 @@ if st.checkbox("Brightness and Contrast distributions after histogram adjustment
 # STEP 8 — (Optional) Offline augmentation (Train only)
 #-----------------------------------------
 if _HAS_UI_HELPERS:
-    section("Step 8 — Offline augmentation (Train)", "Improve robustness.")
+    section("Step 8 — Offline augmentation (Train)", "")
 else:
     st.subheader("Step 8 — Offline augmentation (Train)")
 
 st.markdown(
     """
 - Create extra training variants (e.g., **horizontal flip**, small **rotations**, **brightness/contrast**, **zoom**, **crop**).  
-- Applied **only on Train**.
+- Applied **only on Train** for development purpose; in real training it is applied on the fly.
     """
 )
 
@@ -232,12 +248,8 @@ st.markdown(
 # STEP 9 — Save artifacts for modeling
 #-----------------------------------------
 if _HAS_UI_HELPERS:
-    section("OPTIONAL: Step 9 — Save modeling artifacts", "Convert into one-dimensional numpy files.")
+    section("OPTIONAL: Step 9 — Save Flattened 1D → for classical models")
 else:
     st.subheader("Step 9 — Save modeling artifacts")
 
-st.markdown(
-    """ 
-- **Flattened 1D** (if needed) → for **classical** models.  
-    """
-)
+

@@ -67,13 +67,12 @@ st.markdown('<div class="title">Classical Models</div>', unsafe_allow_html=True)
 st.caption("Goal: see how far we can go with **classical** methods.")
 
 # ---------- What we did (one-liners) ----------
-with st.container():
-    st.markdown('<div class="card">', unsafe_allow_html=True)
-    st.markdown("**In short:**")
-    st.markdown("- Flattened **256×256** arrays.")
-    st.markdown("- Dimensionality reduction with **PCA**; 2D views with **t-SNE/UMAP**.")
-    st.markdown("- Simple linear classifier (**LDA**)")
-    st.markdown('</div>', unsafe_allow_html=True)
+#with st.container():
+#    st.markdown('<div class="card">', unsafe_allow_html=True)
+#    st.markdown("- Flattened **256×256** arrays.")
+#    st.markdown("- Dimensionality reduction with **PCA**; 2D views with **t-SNE/UMAP**.")
+#    st.markdown("- Simple linear classifier (**LDA**)")
+#    st.markdown('</div>', unsafe_allow_html=True)
 
 metrics = load_metrics()
 pca3 = metrics["pca_95_var_components"]["three_class"]
@@ -95,7 +94,7 @@ with st.container():
                  f"Cumulative explained variance — 2 classes (~{pca2} comps for 95%)")
     st.markdown('</div>', unsafe_allow_html=True)
 
-# ---------- Embeddings (2D views) ----------
+# ---------- t-SNE plots ----------
 with st.container():
     st.markdown('<div class="card">', unsafe_allow_html=True)
     st.markdown("**t-SNE plots**")
