@@ -1,138 +1,103 @@
-# COVID-19 X-Ray Detection Project
+# Analysis of Covid-19 chest x-rays using Deep Learning
 ## Project Overview
 
 This project implements an advanced machine learning pipeline for COVID-19 detection using chest X-ray images. The system processes and analyzes X-ray images to classify them into three categories:
 - COVID-19 positive cases
 - Non-COVID (including Viral Pneumonia and Lung Opacity)
 - Normal cases
-## Project Structure (Detailed)
+
+## Project Structure
+
+This README lists the main folders and a few important subfolders or files to help you find content quickly. Full, per-folder details follow below.
 
 ```text
-|- data/                                   <- Dataset organization and processing
-|   |- download/                           <- Raw downloaded datasets from Kaggle
-|   |   |- raw_combined/                   <- Combined datasets
-|   |   |- raw_reduced/                    <- Reduced dataset for development
-|   |   |- raw0/                           <- Original downloaded data
-|   |- processed/                          <- Data processing pipeline stages
-|   |   |- 1No_duplicates/                 <- Clean data without duplicates
-|   |   |- 2No_outliers/                   <- Data after outlier removal
-|   |   |- 3resized/                       <- Resized images
-|   |   |- 4maskcropped/                   <- Images cropped with masks
-|   |   |- 5normalized/                    <- Normalized images
-|   |   |- 6split/                         <- Train/Val/Test splits
-|   |   |- 7histogram/                     <- Histogram-adjusted images
-|   |   |- 9npys/                          <- Numpy array format data
-|   |- raw/                                <- Combined raw datasets
-|- notebooks/                              <- Jupyter notebooks for analysis and training
-|   |- image_size_analysis*.ipynb         <- Image size and distribution analysis
-|   |- SR_pytorch_resnet50_*.ipynb        <- ResNet50 training, evaluation, and interpretability
-|   |- SR_t-SNE_LDA_*.ipynb               <- t-SNE/LDA dimensionality reduction
-|   |- SR_UMAP_PCA_*.ipynb                <- UMAP/PCA visualization
-|   |- Pytorch_DenseNet121_Rita/          <- DenseNet121 implementation and results
-|   |   |- train_densenet_121_xray_v2.py   <- DenseNet121 training script
-|   |   |- post_training_analysis.py       <- DenseNet121 post-training analysis
-|   |   |- densenet121_arch.png            <- DenseNet121 architecture diagram
-|   |   |- Results/                        <- DenseNet121 model outputs
-|   |       |- densenet121_v2.pt           <- Trained model weights
-|   |       |- training_log.csv            <- Training metrics log
-|- src/                                    <- Source code
-|   |- data_check/                         <- Data validation and preprocessing
-|   |   |- data_precheck1.py               <- Data integrity checks
-|   |   |- manipulate_pics.py              <- Image processing functions
-|   |   |- online_data_download.py         <- Dataset download tools
-|   |- features/                           <- Feature engineering scripts
-|   |   |- build_features.py               <- Feature construction
-|   |- models/                             <- Model training and prediction
-|   |   |- predict_model.py                <- Model prediction script
-|   |   |- train_model.py                  <- Model training script
-|   |- visualization/                      <- Visualization utilities
-|   |   |- visualize.py                    <- Visualization scripts
-|- reports/                                <- Generated analysis and visualizations
-|   |- figures_data_preparation/           <- Data pipeline diagrams
-|   |- figures_UMAP_t-SNE_PCA_LDA/         <- Dimensionality reduction plots
-|   |- resnet50_14_224_UN/                 <- ResNet50 model results (variant 1)
-|   |- resnet50_16_224_N/                  <- ResNet50 model results (variant 2)
-|   |- results_resnet50_output10_256/      <- ResNet50 output analysis
-|- references/                             <- Project documentation and papers
-|- main_cov19.py                           <- Main pipeline execution script
+|- data/
+|   |- download/        <- raw downloads (raw0, raw_combined, raw_reduced)
+|   |- processed/       <- staged pipeline outputs (1No_duplicates .. 9npys)
+|   |- raw/             <- combined raw datasets used for experiments
+|- notebooks/
+|   |- Pytorch_DenseNet121_Rita/   <- DenseNet121 training & results (train_*.py, Results/)
+|   |- SR_pytorch_resnet50_*       <- ResNet50 notebooks: training, tuning, evaluation
+|   |- SR_t-SNE_LDA_*, SR_UMAP_PCA_*<- Classical & dimensionality-reduction analyses
+|- src/
+|   |- data_check/      <- data validation & image preprocessing scripts
+|   |- models/          <- training/prediction utilities (train_model.py, predict_model.py)
+|   |- visualization/   <- QC notebooks and visualization tools (visualize.py)
+|- reports/            <- generated figures and model evaluation outputs
+|- references/         <- documentation, augmentation notes, literature
+|- main_cov19.py       <- pipeline orchestration script
 ```
 
-### Detailed Components Description
+---------
+## Prerequisites
++ Python 3.11.x
++ Git
++ Conda (Anaconda or Miniconda)
++ (Optional) pip
++ (Optional) CUDA Toolkit for GPU acceleration (TensorFlow / PyTorch)
 
-#### 1. Notebooks (`/notebooks`)
-The notebooks are organized by analysis type:
+### Environment Setup
 
-* **Image Analysis**
-  - `image_size_analysis*.ipynb`: Statistical analysis of image dimensions and characteristics
-  - Helps determine optimal preprocessing parameters
+Each contributor exported their own environment files.
+Below is **Rita’s configuration** (for data analysis and model training tasks).
 
-* **ResNet50 Implementation**
-  - `SR_pytorch_resnet50_training.ipynb`: Base model training
-  - `SR_pytorch_resnet50_training_CLR.ipynb`: Training with Cyclical Learning Rates
-  - `SR_pytorch_resnet50_finest_tune.ipynb`: Model fine-tuning procedures
-  - `SR_pytorch_resnet50_evaluation_F1.ipynb`: Performance evaluation with F1 metrics
-  - `SR_pytorch_resnet50_shap.ipynb`: Model interpretability using SHAP values
+Rita’s environment files:
 
-* **Data Visualization and Analysis**
-  - `SR_t-SNE_LDA_*.ipynb`: t-SNE and LDA for dimensionality reduction
-  - `SR_UMAP_PCA_*.ipynb`: UMAP and PCA analysis for data visualization
-  - Different versions for 2 and 3 category classification
+* `environment_Rita.yml` → Conda dependencies
+* `requirements_Rita.txt` → pip dependencies 
 
-* **Alternative Models**
-  - `Pytorch_DenseNet121_Rita/`: DenseNet121 implementation
-    - `train_densenet_121_xray_v2.py`: Main training script
-      - Custom Dataset implementation for X-ray images
-      - DenseNet121 model with PyTorch
-      - Training loop with class weight balancing
-      - Data augmentation pipeline
-    - `post_training_analysis.py`: Performance analysis tools
-      - Confusion matrix generation
-      - Classification report
-      - Performance visualization
-      - Model interpretation
-    - `densenet121_arch.png`: Network architecture diagram
-    - `Results/`: Training outputs and analysis
-      - `densenet121_v2.pt`: Trained model weights
-      - `training_log.csv`: Training metrics history
-      - `plots/`: Performance visualizations and curves
+To recreate the environment:
 
-#### 2. Source Code (`/src`)
-Core implementation of the data pipeline:
+```bash
+conda env create -f environment_Rita.yml -n covid19-env
+conda activate covid19-env
+pip install -r requirements_Rita.txt
+```
 
-* **Data Validation (`/data_check`)**
-  - `data_precheck1.py`: Performs data integrity checks
-    - Validates image-mask pairs
-    - Checks for data consistency
-    - Handles duplicate detection
-  - `manipulate_pics.py`: Image processing utilities
-    - Resizing
-    - Normalization
-    - Mask cropping
-    - Histogram adjustment
-  - `online_data_download.py`: Dataset management
-    - Downloads from Kaggle
-    - Combines multiple sources
-    - Organizes data structure
+**Files runnable with this environment:**
 
-#### 3. Reports and Documentation (`/reports`)
-Analysis outputs and visualizations:
+* `notebooks/Pytorch_DenseNet121_Rita`
+* `src/main_covid19.py`
+* `src/visualization`
 
-* **Data Pipeline Documentation**
-  - `/figures_data_preparation/`: Flowcharts and diagrams of the preprocessing steps
-  - Documents each stage of data transformation
+> These files were developed and tested using this environment.
+> Make sure to activate the `covid19-env` environment before running them.
 
-* **Analysis Results**
-  - `/figures_UMAP_t-SNE_PCA_LDA/`: Dimensionality reduction visualizations
-  - `/resnet50_*/`: Model performance reports and evaluations
-    - Training curves
-    - Confusion matrices
-    - Performance metrics
+## Setup Guide
 
-#### 4. Main Script
-`main_cov19.py`: Orchestrates the entire pipeline
-- Controls data preprocessing flags
-- Manages the processing sequence
-- Implements the full data preparation workflow
+This short guide explains how to configure and run the main pipeline (`main_cov19.py`). For environment creation and dependency installation see the "Environment Setup" section above.
+
+1. (Optional) Install pre-commit hooks
+
+```bash
+pip install pre-commit
+pre-commit install
+```
+
+2. Configure `main_cov19.py` switches
+
+Open `main_cov19.py` and set the booleans at the top of the file to enable the pipeline sections you want to run (for example `do_data_precheck`, `resize_resolution`, `split_pics`, `augment_pics`, etc.). The script prints progress and writes outputs into `data/processed/` by default.
+
+3. Run the main pipeline
+
+From the repository root, run the script with the active environment.
+
+PowerShell (Windows)
+```powershell
+python .\main_cov19.py
+```
+
+Bash / macOS / Linux
+```bash
+python ./main_cov19.py
+```
+
+Notes:
+- The script uses relative paths under `data/` and `src/`. Run it from the project root directory.
+- Many pipeline steps are controlled by boolean flags in the script (see step 2) — set them before running.
+- `requirements_Rita.txt` contains Rita's pip list. The legacy `requirements.txt` file has been removed.
+
+---
 
 ## Data Sources and References
 
@@ -142,11 +107,14 @@ The project combines two major datasets for comprehensive COVID-19 detection:
    - Large-scale dataset of chest X-ray images
    - Multiple categories including COVID-19, Normal, and Lung Opacity
    - Includes segmentation masks for lung regions
+   - https://www.kaggle.com/datasets/tawsifurrahman/covid19-radiography-database
 
 2. **COVID-QU-Ex Dataset**
    - High-quality chest X-ray images
    - Manually verified cases
    - Includes lung segmentation masks
+   - https://www.kaggle.com/datasets/anasmohammedtahir/covidqu
+
 
 ### Scientific References
 
@@ -159,37 +127,65 @@ This work is based on the following research papers:
 2. Rahman, T., et al. "Exploring the Effect of Image Enhancement Techniques on COVID-19 Detection using Chest X-ray Images" 
    - arXiv preprint arXiv:2012.02238 (2020)
 
-## Data Processing Pipeline
+-----
 
-The project implements a systematic data processing pipeline with the following stages:
+### Detailed Components Description
 
-1. **Data Collection and Integration**
-   - Download datasets from Kaggle
-   - Combine multiple data sources
-   - Reorganize into unified structure
+#### 1. Main Script
+`main_cov19.py`: Orchestrates the entire pipeline
 
-2. **Data Validation**
-   - Check data coherence
-   - Verify image-mask pairs
-   - Validate metadata consistency
+#### 2. Source Code (`/src`)
+Core implementation of the data pipeline:
 
-3. **Data Cleaning**
-   - Remove duplicate images
-   - Handle outliers
-   - Standardize file formats
+* **Data Validation (`/data_check`)**
+  - `data_precheck1.py`: Performs data integrity checks
+  - `manipulate_pics.py`: Image processing utilities
+  - `online_data_download.py`: Dataset management
+  - `online_data_download.py`: Dataset management
 
-4. **Image Preprocessing**
-   - Resize images to standard dimensions
-   - Apply mask-based cropping
-   - Normalize pixel values
-   - Adjust histograms for consistency
+### 3. Quality control (`/src/visualization`)
+Tools and notebooks used for data quality checks and visual analysis:
 
-5. **Data Split and Organization**
-   - Split into Train/Validation/Test (80/10/10)
-   - Maintain category balance
-   - Organize in structured folders
-    
+* `Analyze_NPY_Dataset.ipynb` - analysis of stored numpy datasets (.npy)
+* `check_gray_scale.ipynb` - verifies images are grayscale and consistent
+* `check_outliers_analysis.ipynb` - visual outlier detection and reporting
+* `StepByStep_compare_brightnes_and_contrast_analysis.ipynb` - stepwise brightness/contrast analysis
+* `npy_dataset_summary.csv`, `npy_analysis_cache.pkl` - cached summaries and analysis artifacts
+* Folders with visual outputs: `histogram_comparison_brightness_and_contrast/`, `histogram_dataset_comparison/`, `outliers_graphs/`, `xray_images_comparison_brightness_and_contrast/`
+
+#### 4. Notebooks (`/notebooks`)
+The notebooks are organized by model type:
+
+* **Densenet121 Model**
+  - `Pytorch_DenseNet121_Rita/`: DenseNet121 implementation
+    - `train_densenet_121_xray_v2.py`: Main training script
+    - `post_training_analysis.py`: Performance analysis tools
+    - `densenet121_arch.png`: Network architecture diagram
+    - `Results/`: Training outputs and analysis
+      - `densenet121_v2.pt`: Trained model weights
+      - `training_log.csv`: Training metrics history
+      - `plots/`: Performance visualizations and curves
+
+* **ResNet50 Model**
+  - `SR_pytorch_resnet50_training.ipynb`: Base model training
+  - `SR_pytorch_resnet50_training_CLR.ipynb`: Training with Cyclical Learning Rates
+  - `SR_pytorch_resnet50_finest_tune.ipynb`: Model fine-tuning procedures
+  - `SR_pytorch_resnet50_evaluation_F1.ipynb`: Performance evaluation with F1 metrics
+  - `SR_pytorch_resnet50_shap.ipynb`: Model interpretability using SHAP values
+
+* **Classical Models**
+  - `SR_t-SNE_LDA_*.ipynb`: t-SNE and LDA for dimensionality reduction
+  - `SR_UMAP_PCA_*.ipynb`: UMAP and PCA analysis for data visualization
+
+#### 5. Analysis outputs classical model and ResNet50 & Figures (`/reports`)
+Analysis outputs, figures and model evaluation artifacts:
+
+* **Data Pipeline Documentation**
+  - `/figures_data_preparation/`: Flowcharts and diagrams of the preprocessing steps
+  - Documents each stage of data transformation
+
+* **Analysis Results of the Classical Models and ResNet50**
+  - `/figures_UMAP_t-SNE_PCA_LDA/`: Dimensionality reduction visualizations
+  - `/resnet50_*/`: Model performance reports and evaluations
 
 --------
-
-<p><small>Project based on the <a target="_blank" href="https://drivendata.github.io/cookiecutter-data-science/">cookiecutter data science project template</a>. #cookiecutterdatascience</small></p>
