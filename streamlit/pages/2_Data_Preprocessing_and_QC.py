@@ -193,7 +193,7 @@ st.markdown(
     """
 )
 
-if st.checkbox("Before and after maskcropping", value=False):
+if st.checkbox("Before and after maskcropping", value=True):
     show_img(img_sample_maskcrop)
 spacer()
 
@@ -284,5 +284,5 @@ if _HAS_UI_HELPERS:
 else:
     st.subheader("Step 9 — Save modeling artifacts")
 
-if st.checkbox("Flattenimg flowchart", value=False):
+if st.checkbox("Flattening flowchart", value=False):
     show_img(flow_flatten_npys, width=900)

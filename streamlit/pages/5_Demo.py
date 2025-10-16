@@ -1,4 +1,11 @@
-# streamlit/pages/5_Demo.py  (standalone, no sklearn needed)
+# streamlit/pages/5_Demo.py
+# ------------------------------------------------------------
+# Clean two-model demo (no file paths shown to users).
+# - Models: ResNet-50 (TL) and DenseNet-121 (TorchXRayVision)
+# - Images: upload OR pick from small curated Val samples
+# - Predictions: top label + confidences table
+# ------------------------------------------------------------
+
 import os, io, glob
 import numpy as np
 import streamlit as st
@@ -6,149 +13,223 @@ from PIL import Image
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+
+# torchvision for ResNet path
 from torchvision import models, transforms
 from torchvision.models import ResNet50_Weights
 
-# ---- CONFIG ----
+# Try TorchXRayVision for DenseNet
+try:
+    import torchxrayvision as xrv
+    _HAS_XRV = True
+except Exception:
+    _HAS_XRV = False
+
+# ------------------------------------------------------------
+# Configuration (internal only — not shown in UI)
+# ------------------------------------------------------------
 CLASS_ORDER = ['COVID', 'Non-COVID', 'Normal']
 CLASS_NAMES = {i: c for i, c in enumerate(CLASS_ORDER)}
-MODEL_DIR = os.path.join("reports", "results_resnet50_output10_256")
-DEFAULT_CHECKPOINT = "resnet50_orig_layer4_retrained_on_Train_data_batchsize_32_BESTMODEL_after_37_epochs.pth"
 
-VAL_ROOT = os.path.join("data", "7histogram")
-VAL_EXAMPLES = {
-    "COVID (Val sample)": os.path.join(VAL_ROOT, "COVID", "images", "Val"),
-    "Non-COVID (Val sample)": os.path.join(VAL_ROOT, "Non-COVID", "images", "Val"),
-    "Normal (Val sample)": os.path.join(VAL_ROOT, "Normal", "images", "Val"),
+# Fixed, internal checkpoint locations (adjust if yours differ)
+# (We keep these out of the UI so no paths are exposed.)
+_RESNET_CKPT = os.path.join(
+    "reports", "results_resnet50_output10_256",
+    "resnet50_orig_layer4_retrained_on_Train_data_batchsize_32_BESTMODEL_after_37_epochs.pth"
+)
+
+# You said the DenseNet file is “in the folder subfolder results”.
+# This path matches your earlier structure; change here if needed.
+_DENSENET_CKPT = os.path.join(
+    "notebooks", "Pytorch_DenseNet121_Rita", "Results", "densenet121_v2.pt"
+)
+
+# Small curated Val sample set — we quietly scan a few PNGs per class
+_VAL_ROOT = os.path.join("data", "7histogram")
+_VAL_FOLDERS = {
+    "COVID":     os.path.join(_VAL_ROOT, "COVID",     "images", "Val"),
+    "Non-COVID": os.path.join(_VAL_ROOT, "Non-COVID", "images", "Val"),
+    "Normal":    os.path.join(_VAL_ROOT, "Normal",    "images", "Val"),
 }
-VAL_GLOB_PATTERN = "*.png"
+_VAL_GLOB = "*.png"
+_MAX_SAMPLES_PER_CLASS = 5  # keep the dropdown short
 
-# ---- Minimal equivalents of your utils ----
-def clip_to_one(img: torch.Tensor) -> torch.Tensor:
-    return torch.clamp(img, 0.0, 1.0)
-
-def get_preprocessing_transforms(target_size=224, augment=False, mean_vals=None, std_vals=None):
-    weights = ResNet50_Weights.DEFAULT
-    mean_vals = mean_vals or weights.transforms().mean
-    std_vals = std_vals or weights.transforms().std
-    t = []
-    if augment:
-        # not used in inference, kept for parity
-        t.extend([
-            transforms.ColorJitter(brightness=0.15, contrast=0.15),
-            transforms.Lambda(clip_to_one),
-            transforms.RandomAffine(degrees=10, translate=(0.05,0.05), scale=(0.95,1.05), fill=0.5),
-            transforms.RandomHorizontalFlip(p=0.5),
-        ])
-    t.extend([
-        transforms.Resize((target_size, target_size), antialias=True),
-        transforms.Lambda(clip_to_one),
-        transforms.Normalize(mean=mean_vals, std=std_vals),
-    ])
-    return transforms.Compose(t)
-
-# ---- Helpers ----
-@st.cache_resource(show_spinner=False)
-def load_model(ckpt_path: str, device: str = "cpu"):
-    model = models.resnet50(weights=None)
-    model.fc = nn.Linear(model.fc.in_features, 3)
-    state = torch.load(ckpt_path, map_location=device)
-    model.load_state_dict(state, strict=True)
-    model.eval().to(device)
-    return model
-
-def build_inference_transform(size=224):
-    w = ResNet50_Weights.DEFAULT
-    return get_preprocessing_transforms(target_size=size, augment=False,
-                                        mean_vals=w.transforms().mean,
-                                        std_vals=w.transforms().std)
-
-def to_tensor_3ch_from_pil(pil_img: Image.Image) -> torch.Tensor:
+# ------------------------------------------------------------
+# Small helpers
+# ------------------------------------------------------------
+def _pil_to_np01(pil_img: Image.Image) -> np.ndarray:
+    """Grayscale float32 array in [0,1] (H,W)."""
     img_gray = pil_img.convert("L")
     arr = np.asarray(img_gray).astype("float32")
     if arr.max() > 1.0:
         arr /= 255.0
-    t = torch.from_numpy(arr).unsqueeze(0)      # (1,H,W)
-    t = t.repeat(3, 1, 1)                       # (3,H,W)
-    return t
+    return arr
 
-def run_inference(model, transform, pil_img, device):
-    x = to_tensor_3ch_from_pil(pil_img)
-    x = transform(x).unsqueeze(0).to(device)    # (1,3,224,224)
+# --- ResNet preprocessing (3ch, ImageNet mean/std, 224x224)
+def _resnet_build_transform(size=224):
+    w = ResNet50_Weights.DEFAULT
+    mean_vals = w.transforms().mean
+    std_vals  = w.transforms().std
+    def _clip01(x: torch.Tensor) -> torch.Tensor:
+        return torch.clamp(x, 0.0, 1.0)
+    return transforms.Compose([
+        transforms.Resize((size, size), antialias=True),
+        transforms.Lambda(_clip01),
+        transforms.Normalize(mean=mean_vals, std=std_vals),
+    ])
+
+def _resnet_pil_to_input(pil_img: Image.Image) -> torch.Tensor:
+    """(3,H,W) float32 in [0,1] before normalization."""
+    arr01 = _pil_to_np01(pil_img)
+    x = torch.from_numpy(arr01).unsqueeze(0)  # (1,H,W)
+    x = x.repeat(3, 1, 1)                     # (3,H,W)
+    return x
+
+# --- DenseNet (TorchXRayVision) preprocessing (1ch, 224x224, [0,1]→[-1024,1024])
+def _densenet_build_transform(size=224):
+    def _resize(x: torch.Tensor) -> torch.Tensor:
+        return transforms.functional.resize(x, [size, size], antialias=True)
+    def _to_window(x: torch.Tensor) -> torch.Tensor:
+        return x * 2048.0 - 1024.0
+    def _clip01(x: torch.Tensor) -> torch.Tensor:
+        return torch.clamp(x, 0.0, 1.0)
+    return transforms.Compose([
+        transforms.Lambda(_clip01),
+        transforms.Lambda(_resize),
+        transforms.Lambda(_to_window),
+    ])
+
+def _densenet_pil_to_input(pil_img: Image.Image) -> torch.Tensor:
+    """(1,H,W) float32 in [0,1] before windowing."""
+    arr01 = _pil_to_np01(pil_img)
+    x = torch.from_numpy(arr01).unsqueeze(0)  # (1,H,W)
+    return x
+
+@st.cache_resource(show_spinner=False)
+def _load_resnet(device: str = "cpu"):
+    if not os.path.isfile(_RESNET_CKPT):
+        raise FileNotFoundError("ResNet checkpoint not found at the internal location.")
+    model = models.resnet50(weights=None)
+    model.fc = nn.Linear(model.fc.in_features, 3)
+    state = torch.load(_RESNET_CKPT, map_location=device)
+    model.load_state_dict(state, strict=True)
+    model.eval().to(device)
+    return model
+
+@st.cache_resource(show_spinner=False)
+def _load_densenet(device: str = "cpu"):
+    if not _HAS_XRV:
+        raise RuntimeError("DenseNet requires torchxrayvision. Install with: pip install torchxrayvision")
+    if not os.path.isfile(_DENSENET_CKPT):
+        raise FileNotFoundError("DenseNet checkpoint not found at the internal location.")
+    model = xrv.models.DenseNet(weights="densenet121-res224-all")
+    model.op_threshs = None
+    model.classifier = nn.Linear(model.classifier.in_features, 3)
+    state = torch.load(_DENSENET_CKPT, map_location=device)
+    model.load_state_dict(state, strict=True)
+    model.eval().to(device)
+    return model
+
+def _predict(model, x: torch.Tensor, device: str):
+    """x: single image AFTER its model-specific transform (C,224,224)."""
     with torch.no_grad():
-        logits = model(x)
+        logits = model(x.unsqueeze(0).to(device))  # (1,3)
         probs = F.softmax(logits, dim=1).cpu().numpy()[0]
     top3 = probs.argsort()[-3:][::-1]
     return probs, top3
 
-def list_checkpoints(model_dir: str):
-    return [f for f in os.listdir(model_dir) if f.lower().endswith(".pth")] if os.path.isdir(model_dir) else []
+@st.cache_data(show_spinner=False)
+def _curated_val_options():
+    """Return dropdown choices like 'COVID #1', mapping to file paths (kept internal)."""
+    out = []
+    for cls in ["COVID", "Non-COVID", "Normal"]:
+        folder = _VAL_FOLDERS.get(cls, "")
+        paths = sorted(glob.glob(os.path.join(folder, _VAL_GLOB)))[:_MAX_SAMPLES_PER_CLASS]
+        for i, p in enumerate(paths, start=1):
+            out.append((f"{cls} #{i}", p))
+    return out  # list of (label, path)
 
-def pick_val_example():
-    choices = []
-    for label, folder in VAL_EXAMPLES.items():
-        if os.path.isdir(folder):
-            cands = glob.glob(os.path.join(folder, VAL_GLOB_PATTERN))
-            if cands:
-                choices.append((label, sorted(cands)[0]))
-    if not choices:
-        return None, None
-    labels = ["— none —"] + [c[0] for c in choices]
-    sel = st.selectbox("Or test a known Val image (sanity check):", labels, index=0)
-    if sel == "— none —":
-        return None, None
-    return sel, dict(choices)[sel]
+# ------------------------------------------------------------
+# Page config & light CSS (match other pages)
+# ------------------------------------------------------------
+st.set_page_config(page_title="Demo", page_icon="🧪", layout="wide")
+st.markdown("""
+<style>
+  .main .block-container {
+    max-width: 1100px;
+    padding-top: 1rem;
+    padding-bottom: 2rem;
+  }
+  .stImage img { max-height: 640px; object-fit: contain; }
+  .spacer { height: 0.6rem; }
+</style>
+""", unsafe_allow_html=True)
 
-# ---- UI ----
-st.title("🧪 Demo — Chest X-ray Classifier")
-st.caption("Fine-tuned **ResNet50** with the exact training preprocessing (224×224, grayscale→3-ch, ImageNet mean/std).")
+def spacer(lines: int = 1):
+    st.markdown("<div class='spacer'></div>" * lines, unsafe_allow_html=True)
 
+# ------------------------------------------------------------
+# UI
+# ------------------------------------------------------------
+st.header("🧪 Demo — Chest X-ray Classifier")
 device = "cuda" if torch.cuda.is_available() else "cpu"
-st.sidebar.success(f"Device: {device.upper()}")
+st.caption(f"Device: **{device.upper()}**")
 
-st.subheader("1) Model checkpoint")
-ckpts = list_checkpoints(MODEL_DIR)
-default_ckpt = DEFAULT_CHECKPOINT if DEFAULT_CHECKPOINT in ckpts else (ckpts[0] if ckpts else "")
-colA, colB = st.columns([3,2])
-with colA:
-    if ckpts:
-        name = st.selectbox("Choose a checkpoint:", ckpts, index=ckpts.index(default_ckpt) if default_ckpt in ckpts else 0)
-        ckpt_path = os.path.join(MODEL_DIR, name)
-    else:
-        ckpt_path = st.text_input("Path to .pth checkpoint", value="")
-with colB:
-    st.markdown("**Class map:**")
-    st.write({i:c for i,c in enumerate(CLASS_ORDER)})
+# 1) Model selector (no paths shown)
+st.subheader("1) Choose a model")
+model_name = st.selectbox("Model", ["ResNet-50 (transfer learning)", "DenseNet-121 (XRayVision)"], index=0)
 
-if not ckpt_path or not os.path.isfile(ckpt_path):
-    st.warning("Select a valid `.pth` file to continue.")
-    st.stop()
-
+# Load the chosen model + preprocessing quietly
 with st.spinner("Loading model…"):
-    model = load_model(ckpt_path, device=device)
-transform = build_inference_transform(224)
+    if model_name.startswith("ResNet"):
+        model = _load_resnet(device=device)
+        preprocess = _resnet_build_transform(224)
+        to_input = _resnet_pil_to_input
+        st.caption("Preprocessing: grayscale → 3-channel, resize 224×224, normalize with ImageNet mean/std.")
+    else:
+        model = _load_densenet(device=device)
+        preprocess = _densenet_build_transform(224)
+        to_input = _densenet_pil_to_input
+        st.caption("Preprocessing: grayscale (1-channel), resize 224×224, map [0,1] → [-1024,1024].")
 
 st.divider()
+
+# 2) Image picker: upload OR curated dropdown (no paths shown)
 st.subheader("2) Pick an image")
-left, right = st.columns(2)
-with left:
-    up = st.file_uploader("Upload a chest X-ray (PNG/JPG)", type=["png","jpg","jpeg"])
+
+c1, c2 = st.columns(2)
+with c1:
+    up = st.file_uploader("Upload a chest X-ray (PNG/JPG)", type=["png", "jpg", "jpeg"])
     pil_up = Image.open(io.BytesIO(up.read())) if up else None
-    if pil_up: st.image(pil_up, caption="Uploaded image", use_container_width=True)
-with right:
-    val_label, val_path = pick_val_example()
-    pil_val = Image.open(val_path) if val_path else None
-    if pil_val: st.image(pil_val, caption=f"Val example: {val_label}", use_container_width=True)
+    if pil_up:
+        st.image(pil_up, caption="Uploaded image", use_container_width=True)
+
+with c2:
+    options = _curated_val_options()
+    labels = ["— none —"] + [lbl for (lbl, _) in options]
+    sel = st.selectbox("…or choose a curated Val example:", labels, index=0)
+    pil_val = None
+    if sel != "— none —":
+        path = dict(options).get(sel, None)  # internal
+        if path and os.path.isfile(path):
+            pil_val = Image.open(path)
+            st.image(pil_val, caption=f"Selected example: {sel}", use_container_width=True)
 
 img = pil_up or pil_val
 if img is None:
-    st.info("Upload an image or pick a Val sample to run inference.")
+    st.info("Upload an image or choose a curated example to run inference.")
     st.stop()
 
+# 3) Predict
 st.divider()
 st.subheader("3) Prediction")
-probs, top3 = run_inference(model, transform, img, device)
+
+x0 = to_input(img)        # (C,H,W) before normalization/windowing
+x  = preprocess(x0)       # (C,224,224) ready
+
+probs, top3 = _predict(model, x, device=device)
 pred_idx = int(np.argmax(probs))
+
 st.markdown(
     f"### Predicted: **{CLASS_NAMES[pred_idx]}** "
     f"<span style='opacity:.7'>(confidence {probs[pred_idx]*100:.1f}%)</span>",
@@ -159,10 +240,11 @@ st.dataframe(
     hide_index=True, use_container_width=True
 )
 
-with st.expander("🔧 Debug: transformed tensor stats"):
-    x = to_tensor_3ch_from_pil(img)
-    x = transform(x)
+# Optional debug hidden behind expander
+with st.expander("🔧 Debug (tensor stats)"):
     st.write({
-        "per_channel_mean": [float(x[c].mean()) for c in range(3)],
-        "per_channel_std":  [float(x[c].std())  for c in range(3)],
+        "shape": tuple(x.shape),
+        "per_channel_mean": [float(x[c].mean()) for c in range(x.shape[0])],
+        "per_channel_std":  [float(x[c].std())  for c in range(x.shape[0])],
+        "min": float(x.min()), "max": float(x.max())
     })

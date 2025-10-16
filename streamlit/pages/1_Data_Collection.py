@@ -98,7 +98,7 @@ spacer()
 st.markdown(
     """
 2. **Unsplitting COVID-QU-Ex**  
-   – Recombine original *Train/Val/Test* into a **single tree** (simpler organization).
+– Recombine original *Train/Val/Test* into a **single tree** (simpler organization).
     """
 )
 spacer()
