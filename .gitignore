@@ -172,6 +172,7 @@ data_min/
 resnet50_trainings/
 resnet50_output/
 
+
 #files
 nix*.*
 *backup*.*
