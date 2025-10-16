@@ -1,0 +1,18 @@
+name: covid19-env
+channels:
+  - defaults
+dependencies:
+  - python=3.11
+  - pandas
+  - openpyxl
+  - jupyter
+  - pillow
+  - matplotlib
+  - tqdm
+  - scipy
+  - seaborn
+  - opencv
+  - kaggle
+  - scikit-image
+  - scikit-learn
+  - umap-learn
