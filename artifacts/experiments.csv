@@ -1,0 +1,2 @@
+﻿run_id,model,preproc,val_f1,test_f1,pr_auc,ece,notes
+exp001,resnet18,lung-crop+clahe,0.81,0.80,0.86,0.08,baseline fine-tune

@@ -1,0 +1,14 @@
+# ---------------- Streamlit theme and layout ------------------------
+
+[theme]
+base = "dark"                                                                    # light or dark theme
+primaryColor = "#67e8f9"                                                   # blue accent for metrics / links
+backgroundColor = "#0b1217"                                                # page background
+secondarybackgroundColor = "#111827"                                       # cards / containers
+textColor = "#e5f0f7"                                                      # black text for contrast
+
+[server]                                                                            
+headless = true                                                                      # standard for local dev/demos
+
+[browser]
+gatherUsageStats = false                                                             # privacy friendly
