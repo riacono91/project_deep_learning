@@ -117,8 +117,8 @@ else:
 
 st.markdown(
     """
-- **Mask checks:** each X-ray must have a mask; masks should be **binary (black/white)** only.  
-- **Metadata checks:** filenames are present across images, masks, and metadata sheets.  
+    - **Mask checks:** each X-ray must have a mask; masks should be **binary (black/white)** only.  
+    - **Metadata checks:** filenames are present across images, masks, and metadata sheets.  
     """
 )
 spacer()

@@ -98,7 +98,7 @@ spacer()
 st.markdown(
     """
 2. **Unsplitting COVID-QU-Ex**  
-– Recombine original *Train/Val/Test* into a **single tree** (simpler organization).
+   - Recombine original *Train/Val/Test* into a **single tree** (simpler organization).
     """
 )
 spacer()
@@ -106,7 +106,7 @@ spacer()
 st.markdown(
     """
 3. **Recategorization of Radiography dataset**  
-   – Merge `Lung_Opacity` and `Viral Pneumonia` into **Non-COVID** → unified classes:  
+   - Merge `Lung_Opacity` and `Viral Pneumonia` into **Non-COVID** → unified classes:  
      **COVID**, **Non-COVID**, **Normal**.
     """
 )
@@ -117,7 +117,7 @@ spacer()
 st.markdown(
     """
 4. **Combine sets**  
-   – Integrate **COVID-QU-Ex** (images + masks) into the recategorized Radiography set to create a
+   - Integrate **COVID-QU-Ex** (images + masks) into the recategorized Radiography set to create a
      **single working raw dataset** ready for preprocessing.
     """
 )
