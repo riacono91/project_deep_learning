@@ -14,5 +14,4 @@ dependencies:
   - opencv
   - kaggle
   - scikit-image
-  - scikit-learn
   - umap-learn
