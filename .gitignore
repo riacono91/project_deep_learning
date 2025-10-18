@@ -175,4 +175,7 @@ resnet50_output/
 
 #files
 nix*.*
-*backup*.*
+
+#Streamlit secrets
+streamlit/.streamlit/secrets.toml
+.streamlit/secrets.toml

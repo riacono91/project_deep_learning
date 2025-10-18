@@ -1,0 +1,7 @@
+{
+  "snapshot_id": "raw-combined-demo",
+  "processed_root": "data/download/raw_combined/both_data_sets",
+  "classes": {"COVID": 0, "Non-COVID": 0, "Normal": 0},
+  "total_images": 0,
+  "splits": {"All": {"COVID": 0, "Non-COVID": 0, "Normal": 0}}
+}

@@ -74,11 +74,15 @@ num_ftrs = model.fc.in_features                                                 
 model.fc = nn.Linear(num_ftrs, NUM_CLASSES)                                                     #>> Replace the last linear layer to match your 3 classes
 state_dict = torch.load(SAVED_MODEL_PATH, weights_only=True)                                    #>> Load the state dictionary from saved model file
 load_info= model.load_state_dict(state_dict)                                                    #>> Load the weights into the model
+
+#  FREEZE THE WHOLE MODEL AFTER LOADING THIS IS CRUCIAL before mode.eval() and model.to(device) !!! ############################################################
+for name, param in model.named_parameters():
+    param.requires_grad = False 
+
 model.eval()                                                                                    #>> Set the model to evaluation mode for inference (validation, Grad-CAM)
 model.to(device)                                                                                #>> Move the model to the selected device
 print(f"Successfully loaded {saved_model_name}\n with {weights} weights.")
 # ------------------------------------------------------------------------------------------------------------------------------------------------------
-
 #
 # resize and normalize the image to the need of the model ----------------------------------------------------------------------------------------------
 transform_list = [] 
