@@ -141,7 +141,6 @@ Core implementation of the data pipeline:
   - `data_precheck1.py`: Performs data integrity checks
   - `manipulate_pics.py`: Image processing utilities
   - `online_data_download.py`: Dataset management
-  - `online_data_download.py`: Dataset management
 
 ### 3. Quality control (`/src/visualization`)
 Tools and notebooks used for data quality checks and visual analysis:
