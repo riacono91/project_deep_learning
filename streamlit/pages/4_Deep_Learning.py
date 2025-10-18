@@ -108,14 +108,18 @@ if st.checkbox("ResNet-50 architecture", value=False):
                 f"`{RN_ARCH.relative_to(REPO_ROOT)}` if you want it shown.")
 spacer()
 
-# ---------------------------- Model selector --------------------------------
+#---------------
+# Model selector
+#---------------
 model = st.selectbox("Select a model", ["DenseNet-121", "ResNet-50"])
 
-# ============================== DenseNet-121 =================================
+#-------------
+# DenseNet-121
+#-------------
 if model == "DenseNet-121":
-    st.subheader("Inputs & setup")
+    st.subheader("Model setup")
     st.markdown(
-        "- **Backbone:** `torchxrayvision` DenseNet-121 (pretrained on large X-ray corpora) → head replaced with **3 outputs** "
+        "- **Architecture:** DenseNet-121 (`TorchXRayVision` pre-trained)** "
         "(COVID, Non-COVID, Normal).  \n"
         "- **Preprocessing:** 1-channel tensors; values mapped to **[-1024, 1024]** (as in training script).  \n"
         "- **Augmentation:** strong on-the-fly (flip/rotation/affine/jitter/crop).  \n"
@@ -149,7 +153,9 @@ if model == "DenseNet-121":
         "- Most errors occurred between **COVID** and **Normal** cases, which can share similar radiographic patterns."
     )
 
-# ============================== ResNet-50 ====================================
+#----------
+# ResNet-50
+#----------
 if model == "ResNet-50":
     st.subheader("Inputs & setup")
     st.markdown(

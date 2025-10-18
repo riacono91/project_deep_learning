@@ -250,7 +250,7 @@ st.markdown(
     """
 )
 
-if st.checkbox("Brightness and Contrast distributions after histogram adjustment", value=False):
+if st.checkbox("Brightness and Contrast distributions after histogram adjustment", value=True):
     two_cols(img_bright_hist_adj, img_contrast_hist_adj, "Brightness (adjusted)", "Contrast (adjusted)")
 
 if st.checkbox("Histogram adjustment flowchart", value=False):
