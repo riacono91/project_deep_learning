@@ -85,20 +85,23 @@ DN_CURVES_2 = DN_PLOTS / "training_curves_side_by_side.png"
 DN_SUMMARY_IMG = DN_RESULTS / "densenet121_summary_short_streamlit.png"
 
 # ResNet block (Stephen) — 
-RN_DIR        = REPO_ROOT / "reports" / "resnet50_16_224_N"
+RN_DIR        = REPO_ROOT / "reports" / "resnet50_21_all" 
 RN_SLIM       = RN_DIR / "streamlit"
 RN_ARCH_3D    = RN_SLIM / "resnet50_3D.png"
 RN_ARCH       = RN_SLIM / "resnet50_arch.png"  
-RN_STAGE_A    = RN_SLIM / "train1_metrics_after_5_epochs_original_resnet50_with_Train_data_with_COVID_Non-COVID_Normal.png"
-RN_STAGE_B    = RN_SLIM / "finetune_metrics_after_28_epochs_layer4_of_train1_resnet50_layer4_on_Train_data_batch32_BEST_57_epochs_with_Train_dataset_with_COVID_Non-COVID_Normal.png"
-RN_STAGE_C    = RN_SLIM / "train1_metrics_after_60_epochs_layer4_of_resnet50_with_Train_data_with_COVID_Non-COVID_Normal.png"  # optional long run
-RN_VAL_SAMPLES= RN_SLIM / "eval_control_images_of_loaded_Val_data_with_COVID_Non-COVID_Normal.png"
-RN_CM         = RN_SLIM / "eval_finetune_train1_resnet50_layer4_on_Train_data_batch32_BEST_57_epochs_layer4_on_Train_data_batch32_BEST_8_epochs_Val_confusion_matrix.png"
+
+RN_BASE_TRAIN   = RN_SLIM / "train1_metrics_after_65_epochs_layer4_of_resnet50_with_Train_data_with_COVID_Non-COVID_Normal.png"  # base training (best ~46)
+RN_FINETUNE     = RN_SLIM / "finet1_metrics_after_43_epochs_layer4_of_train1_resnet50_layer4_on_Train_data_B32_BEST45_epochs_with_Train_dataset_with_COVID_Non-COVID_Normal.png"  # fine-tune (best ~23)
+
+RN_VAL_INPUTS   = RN_SLIM / "eval_control_images_of_loaded_Val_data_with_COVID_Non-COVID_Normal.png"
+RN_TRUE_PLOTS   = RN_SLIM / "eval_finet1_train1_resnet50_layer4_on_Train_data_B32_BEST45_epochs_layer4_on_Train_data_B32_BEST23_epochs_Val_true_plots.png"
+
+RN_CM         = RN_SLIM / "eval_finet1_train1_resnet50_layer4_on_Train_data_B32_BEST45_epochs_layer4_on_Train_data_B32_BEST23_epochs_Val_confusion_matrix.png"
 RN_CLFREP     = RN_SLIM / "classification_report_resnet50.png"  
-RN_GRADCAM    = RN_SLIM / "eval_GradCAM_layer4_of_finetune_train1_resnet50_layer4_on_Train_data_batch32_BEST_57_epochs_layer4_on_Train_data_batch32_BEST_8_epochs_Val_data.png"
-RN_HIRESCAM   = RN_SLIM / "eval_HiResCAM_layer2_of_finetune_train1_resnet50_layer4_on_Train_data_batch32_BEST_57_epochs_layer4_on_Train_data_batch32_BEST_8_epochs_with_Val_data.png"
-RN_SHAP       = RN_SLIM / "eval_SHAP_plot_BS3600_finetune_train1_resnet50_layer4_on_Train_data_batch32_BEST_57_epochs_layer4_on_Train_data_batch32_BEST_8_epochs_Val.png"
-RN_SUMMARY_TXT= RN_SLIM / "train1_resnet50_cov19_adapted_model_summary.txt"
+RN_GRADCAM    = RN_SLIM / "eval_GradCAM_layer4_of_finet1_train1_resnet50_layer4_on_Train_data_B32_BEST45_epochs_layer4_on_Train_data_B32_BEST23_epochs_Val_data.png"
+RN_HIRESCAM   = RN_SLIM / "eval_HiResCAM_layer2_of_finet1_train1_resnet50_layer4_on_Train_data_B32_BEST45_epochs_layer4_on_Train_data_B32_BEST23_epochs_with_Val_data.png"
+RN_SHAP       = RN_SLIM / "eval_SHAP_plot_BS3600_samples40_finet1_train1_resnet50_layer4_on_Train_data_B32_BEST45_epochs_layer4_on_Train_data_B32_BEST23_epochs_Val.png"
+RN_SUMMARY_TXT= RN_SLIM / "finet1_train1_resnet50_layer4_on_Train_data_B32_BEST45_epochs_cov19_adapted_model_summary.txt"
 RN_SUMMARY_IMG= RN_SLIM / "streamlit_prediction.png"
 
 # ------------------------------ Header --------------------------------------
@@ -196,11 +199,15 @@ if model == "DenseNet-121":
 if model == "ResNet-50":
     st.subheader("Model setup")
     st.markdown(
-        "- **Architecture:** ResNet-50 (**ImageNet** pre-trained).  \n"
+        "- **Architecture:** ResNet-50 (**ImageNet** pre-trained; ~25 mil. parameters).  \n"
         "- **Modification:** final classifier replaced → **3 outputs** (COVID / Non-COVID / Normal).  \n"
         "- **Fine-tuning:** warm-up head, then unfreeze **`layer4`** + FC to adapt to our dataset.  \n"
-        "- **Key feature:** residual connections → stable deep optimization."
+        "- **Inputs:** grayscale, resized to **224x224**; strong on-the-fly-augmentation."
     )
+    spacer()
+
+    st.markdown("**Loaded images**")
+    show_centered_img(RN_VAL_INPUTS, caption="Control plot for loaded images")
     spacer()
 
 #    if st.checkbox("Show compact model summary image (ResNet)", value=True):
@@ -208,37 +215,37 @@ if model == "ResNet-50":
 
     st.subheader("Training Configuration")
     st.markdown(
-        "- **Stage A training:** train with frozen `layer4`.  \n"
-        "- **Stage B:** unfreeze `layer4`.  \n"
-        "- **Stage C:** longer run for stabilization.  \n"
-        "- **Outcome:** validation accuracy stabilizes with Stage B/C; loss decreases after unfreezing."
+        "- **Base training:** lr **1e-5**, batch **32**, up to **80 epochs**, early stopping (patience 20). **Best ≈ epoch 46**; validation accuracy typically **~98.9–99.4%**.  \n"
+        "- **Fine-tuning:** **whole network trainable**, lr **1e-6**, up to **80 epochs**, early stopping (patience 20). **Best ≈ epoch 23**; validation accuracy up to **~99.85%**."
+
     )
     spacer()
 
     st.subheader("Performance Overview")
-    st.markdown(
-        "- **Validation accuracy:** consistent after **Stage B**.  \n"
-        "- **Validation loss:** steadily decreases with **Stage C**.  \n"
-        "- **High accuracy:** over 99%."
-        "- **No overfitting:** curves remain close after fine-tuning."
+#    st.markdown(
+#        "- **Validation accuracy:** consistent after **Stage B**.  \n"
+#        "- **Validation loss:** steadily decreases with **Stage C**.  \n"
+#        "- **High accuracy:** over 99%."
+#        "- **No overfitting:** curves remain close after fine-tuning."
+#    ) 
+    show_centered_img(
+        RN_BASE_TRAIN,
+        caption="Base training — best model around epoch ~46"
     )
+
     spacer()
 
-    show_centered_img(RN_STAGE_C, caption="Training curves — extended fine-tuning (Stage C)")
-
-    if st.checkbox("Show additional training curves (Stage A / Stage B)"):
-        show_centered_img(RN_STAGE_B, caption="Stage B — fine-tune `layer4` + FC (best setting)", use_container=True)       
-
-    if st.checkbox("Show Stage A (warm-up head only)", value=False):
-        show_centered_img(RN_STAGE_A, caption="Stage A — warm-up (train new head with backbone frozen)", use_container=True)
-
+    show_centered_img(
+        RN_FINETUNE,
+        caption="Fine-tuning — best model around epoch ~23"
+    )
     spacer()
 
     st.subheader("Results Summary")
     st.markdown(
-        "- **Precision / Recall / F1:** balanced across classes.  \n"
+        "- **Validation accuracy:** up to **~99.85%**.  \n"
         "- **Confusion matrix:** shows robust validation performance.  \n"
-        "- **Prediction examples:** consistent with the validation split."
+        "- **Classification report:** balanced precision & recall across the three classes."
     )
     spacer()
 
@@ -251,8 +258,8 @@ if model == "ResNet-50":
         )
         spacer()
 
-    st.markdown("**Sample predictions**")
-    show_centered_img(RN_VAL_SAMPLES, caption="Random Validation samples used for evaluation")
+    st.markdown("**Sample predictions (Validation)**")
+    show_centered_img(RN_TRUE_PLOTS, caption="Validation predictions (true vs predicted)")
     spacer()
 
     st.subheader("Explainability")
