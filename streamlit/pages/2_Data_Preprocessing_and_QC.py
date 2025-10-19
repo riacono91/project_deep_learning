@@ -98,12 +98,13 @@ diag_c_hist   = viz_outliers / "contrast_outliers_hist.png"
 diag_c_scatt  = viz_outliers / "contrast_outliers_scatter.png"
 diag_c_pair   = viz_outliers / "contrast_outliers_scatter_side_by_side.png"
 
-# Flowcharts (new)
+# Flowcharts 
 flow_split       = prep_flow / "6split_SR_20251015.png"
 flow_hist_small  = prep_flow / "7histogram_SR_20251015.png"       
 flow_augment     = prep_flow / "8offline_augment_SR_20251015.png"
 flow_flatten_npys= prep_flow / "9npys_SR_20251015.png"
-
+flow_full_downloading = prep_flow / "downloading_copying_SR_20250920_4.png"
+flow_full_preprocessing = prep_flow / "preprocessing_SR_20250920_4.png"
 
 # ============================================================
 # STEPS
@@ -286,3 +287,11 @@ else:
 
 if st.checkbox("Flattening flowchart", value=False):
     show_img(flow_flatten_npys, width=900)
+spacer()
+spacer()
+
+if st.checkbox("Downloading and copying flowchart", value=False):
+    show_img(flow_full_downloading, width=900)
+
+if st.checkbox("Preprocessing flowchart", value=False):
+    show_img(flow_full_preprocessing, width=900)   

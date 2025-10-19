@@ -1,10 +1,12 @@
 # streamlit/pages/5_Demo.py
 # --------------------------------------------------------------------
-# Demo (npy-first): choose model -> choose npy -> prediction
+# Demo (npy-first): choose model -> choose npy -> preview -> predict
 # --------------------------------------------------------------------
 
 from pathlib import Path
 import numpy as np
+from PIL import Image
+
 import streamlit as st
 import torch
 import torch.nn as nn
@@ -19,9 +21,9 @@ try:
 except Exception:
     _HAS_XRV = False
 
-#-------------------
+# -------------------
 # Page configuration
-#-------------------
+# -------------------
 IMG_MAX_H = 520
 st.set_page_config(page_title="Demo", page_icon="🧪", layout="wide")
 
@@ -35,13 +37,17 @@ st.markdown(f"""
   .stImage img {{ max-height: {IMG_MAX_H}px; object-fit: contain; }}
   .spacer {{ height: .6rem; }}
   .muted {{ opacity: .75 }}
+  .metric-pill {{
+    display:inline-block; padding:.25rem .55rem; border-radius:999px;
+    border:1px solid rgba(255,255,255,.25); font-size:.78rem; opacity:.9
+  }}
 </style>
 """, unsafe_allow_html=True)
 spacer = lambda n=1: st.markdown("<div class='spacer'></div>" * n, unsafe_allow_html=True)
 
-#----------------
+# ----------------
 # Paths and Repos
-#----------------
+# ----------------
 CLASS_ORDER = ["COVID", "Non-COVID", "Normal"]
 CLASS_NAMES = {i: c for i, c in enumerate(CLASS_ORDER)}
 
@@ -55,25 +61,41 @@ DENSENET_CKPT = DENSENET_DIR / "densenet121_v2.pt"
 
 DEMO_ROOT     = REPO_ROOT / "artifacts" / "demo_images"
 PRELOADED_DIR = DEMO_ROOT / "preloaded"  # contains: /ResNet, /DenseNet
-SELECT_HINT   = DEMO_ROOT / "select"     # browse via file picker
+SELECT_HINT   = DEMO_ROOT / "select"     # browse via file picker (FYI)
 
-
+# ----------
 # Helpers
+# ----------
 def load_npy(path_or_buffer) -> np.ndarray:
-    """Load .npy as float32, ensure 2D in [0,1]."""
+    """Load .npy as float32, ensure 2D grayscale in [0,1]."""
     arr = np.load(path_or_buffer)
     arr = arr.astype("float32")
+    # squeeze singleton channel if present
     if arr.ndim == 3 and arr.shape[-1] == 1:
         arr = arr[..., 0]
     if arr.ndim == 3 and arr.shape[0] == 1:
         arr = arr[0]
-    if arr.max() > 1.5:  # guard if [0,255]
+    # normalize to [0,1] if needed
+    if arr.max() > 1.5:
         arr = arr / 255.0
     arr = np.clip(arr, 0.0, 1.0)
+    # ensure 2D
+    if arr.ndim != 2:
+        raise ValueError(f"Expected 2D grayscale npy, got shape {arr.shape}")
     return arr
 
-def show_gray(arr: np.ndarray, caption: str = ""):
-    st.image(arr, caption=caption, clamp=True, channels="GRAY")
+def preview_resized(arr_2d: np.ndarray, size: int = 224) -> np.ndarray:
+    """
+    Resize a 2D grayscale image to (size, size) for preview.
+    Always returns a 2-D array, so Streamlit can render with channels='GRAY'.
+    """
+    # Convert [0,1] -> [0,255] uint8 for PIL
+    img = Image.fromarray((arr_2d * 255.0).astype(np.uint8), mode="L")
+    img = img.resize((size, size), resample=Image.BILINEAR)
+    return np.asarray(img).astype(np.float32) / 255.0  # back to [0,1], 2-D
+
+def show_gray(arr_2d: np.ndarray, caption: str = ""):
+    st.image(arr_2d, caption=caption, clamp=True, channels="GRAY")
 
 def list_npy(folder: Path):
     return sorted([p for p in folder.glob("*.npy") if p.is_file()])
@@ -82,12 +104,15 @@ def list_preloaded(model_name: str):
     sub = PRELOADED_DIR / ("ResNet" if model_name == "ResNet-50" else "DenseNet")
     return list_npy(sub) if sub.exists() else []
 
-#---------------------
+# ---------------------
 # Model preprocessing
-#---------------------
-def preprocess_resnet_from_npy(arr: np.ndarray, target_size=224) -> torch.Tensor:
-    t = torch.from_numpy(arr).unsqueeze(0)  # (1,H,W)
-    t = t.repeat(3, 1, 1)                   # (3,H,W)
+# ---------------------
+def preprocess_resnet_from_npy(arr_2d: np.ndarray, target_size=224) -> torch.Tensor:
+    """
+    ResNet expects 3-channel normalized (ImageNet) 224x224.
+    """
+    t = torch.from_numpy(arr_2d).unsqueeze(0)  # (1,H,W)
+    t = t.repeat(3, 1, 1)                      # (3,H,W) (grayscale -> 3ch)
     weights = ResNet50_Weights.DEFAULT
     mean, std = weights.transforms().mean, weights.transforms().std
     tfm = transforms.Compose([
@@ -96,18 +121,21 @@ def preprocess_resnet_from_npy(arr: np.ndarray, target_size=224) -> torch.Tensor
         transforms.Normalize(mean=mean, std=std),
     ])
     t = tfm(t)
-    return t.unsqueeze(0)                   # (1,3,224,224)
+    return t.unsqueeze(0)                      # (1,3,224,224)
 
-def preprocess_densenet_from_npy(arr: np.ndarray, target_size=224) -> torch.Tensor:
-    t = torch.from_numpy(arr).unsqueeze(0).unsqueeze(0)  # (1,1,H,W)
+def preprocess_densenet_from_npy(arr_2d: np.ndarray, target_size=224) -> torch.Tensor:
+    """
+    DenseNet (TorchXRayVision) uses single channel scaled to [-1024, 1024].
+    """
+    t = torch.from_numpy(arr_2d).unsqueeze(0).unsqueeze(0)  # (1,1,H,W)
     tfm = transforms.Compose([transforms.Resize((target_size, target_size), antialias=True)])
     t = tfm(t)
     t = t * 2048.0 - 1024.0
     return t  # (1,1,224,224)
 
-#----------------------
+# ----------------------
 # Cached model loaders
-# ---------------------
+# ----------------------
 @st.cache_resource(show_spinner=False)
 def load_resnet(device: str = "cpu"):
     model = models.resnet50(weights=None)
@@ -135,17 +163,17 @@ def predict(model, x: torch.Tensor) -> np.ndarray:
         probs = F.softmax(logits, dim=1).cpu().numpy()[0]
     return probs
 
-#---------------
+# ---------------
 # User Interface
-#---------------
+# ---------------
 st.title("🧪 Demo — Chest X-ray Classifier (NPY)")
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 st.sidebar.success(f"Device: {device.upper()}")
 
-#---------------
+# ---------------
 # 1) Pick model
-#---------------
+# ---------------
 model_name = st.selectbox("Choose a model", ["ResNet-50", "DenseNet-121"])
 
 # Load model + set preprocessing
@@ -157,11 +185,10 @@ with st.spinner(f"Loading {model_name}…"):
         model = load_densenet(device=device)
         preprocess = preprocess_densenet_from_npy
 
-#----------------
+# ----------------
 # 2) Choose image
-#----------------
+# ----------------
 st.subheader("Image source")
-
 tab_pre, tab_browse = st.tabs(["Preloaded examples", "Browse from your computer"])
 
 chosen_arr = None
@@ -173,42 +200,61 @@ with tab_pre:
     pick = st.selectbox("Pick a preloaded example", names, index=0, key=f"pre_{model_name}")
     if pick != "— none —":
         idx = int(pick.split(".")[0]) - 1
-        arr = load_npy(files[idx])
-        chosen_arr = arr
-        show_gray(arr, caption=f"Preloaded example ({model_name})")
+        try:
+            chosen_arr = load_npy(files[idx])
+        except Exception as e:
+            st.error(f"Could not read .npy: {e}")
 
 # -------- Browse (no dropdown) --------
 with tab_browse:
     up = st.file_uploader("Choose a file", type=["npy"], key=f"up_{model_name}")
     if up is not None:
         try:
-            arr = load_npy(up)
-            chosen_arr = arr
-            show_gray(arr, caption="Uploaded .npy")
+            chosen_arr = load_npy(up)
         except Exception as e:
             st.error(f"Could not read .npy: {e}")
 
 spacer()
 
-#--------------
-# 3) Prediction
-#--------------
-st.subheader("Prediction")
+# -------------------------------------------------
+# 3) Preview & Prediction (only after a selection)
+# -------------------------------------------------
 if chosen_arr is None:
-    st.info("Pick a preloaded example or browse a file to run.")
+    st.info("Pick a preloaded example or browse a .npy file to proceed.")
     st.stop()
 
-x = preprocess(chosen_arr).to(device)
-probs = predict(model, x)
-pred_idx = int(np.argmax(probs))
+st.subheader("Preview & inference")
 
-st.markdown(
-    f"### Predicted: **{CLASS_NAMES[pred_idx]}** "
-    f"<span style='opacity:.7'>(confidence {probs[pred_idx]*100:.1f}%)</span>",
-    unsafe_allow_html=True,
-)
-st.dataframe(
-    [{"Class": CLASS_NAMES[i], "Confidence (%)": round(float(p)*100, 2)}
-     for i, p in sorted(enumerate(probs), key=lambda z: -z[1])],
-    hide_index=True, use_container_width=True
-)
+# Layout: image (left) | controls & results (right)
+c_img, c_ctrl = st.columns([1.15, 1], gap="large")
+
+with c_img:
+    show_gray(chosen_arr, caption="Selected image")
+
+with c_ctrl:
+    # Optional: show what the model actually sees (resized 224×224)
+    show_224 = st.checkbox("Show model input (224×224) preview", value=False)
+    if show_224:
+        prev = preview_resized(chosen_arr, size=224)
+        show_gray(prev, caption="Resized preview (224×224)")
+
+    # Predict button — no auto inference on load
+    do_predict = st.button("Predict")
+
+    if do_predict:
+        # Run inference
+        x = preprocess(chosen_arr).to(device)
+        probs = predict(model, x)
+        pred_idx = int(np.argmax(probs))
+
+        st.markdown(
+            f"### Predicted: **{CLASS_NAMES[pred_idx]}** "
+            f"<span class='muted'>(confidence {probs[pred_idx]*100:.1f}%)</span>",
+            unsafe_allow_html=True,
+        )
+
+        st.dataframe(
+            [{"Class": CLASS_NAMES[i], "Confidence (%)": round(float(p)*100, 2)}
+             for i, p in sorted(enumerate(probs), key=lambda z: -z[1])],
+            hide_index=True, use_container_width=True
+        )
