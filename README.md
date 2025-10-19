@@ -11,6 +11,10 @@ This project implements an advanced machine learning pipeline for COVID-19 detec
 This README lists the main folders and a few important subfolders or files to help you find content quickly. Full, per-folder details follow below.
 
 ```text
+|- artifacts/          <- Project artifacts and experiment tracking
+|   |- data_manifest.json  <- Data versioning and tracking
+|   |- eda_stats.json      <- Exploratory data analysis statistics
+|   |- experiments.csv     <- Experiment results tracking
 |- data/
 |   |- download/        <- raw downloads (raw0, raw_combined, raw_reduced)
 |   |- processed/       <- staged pipeline outputs (1No_duplicates .. 9npys)
@@ -23,6 +27,12 @@ This README lists the main folders and a few important subfolders or files to he
 |   |- data_check/      <- data validation & image preprocessing scripts
 |   |- models/          <- training/prediction utilities (train_model.py, predict_model.py)
 |   |- visualization/   <- QC notebooks and visualization tools (visualize.py)
+|- streamlit/          <- Interactive web application for model demonstration
+|   |- Overview.py      <- Main Streamlit application entry point
+|   |- data_io.py       <- Data loading and processing utilities
+|   |- ui_helpers.py    <- UI components and helper functions
+|   |- utils.py         <- General utility functions
+|   |- pages/           <- Additional application pages
 |- reports/            <- generated figures and model evaluation outputs
 |- references/         <- documentation, augmentation notes, literature
 |- main_cov19.py       <- pipeline orchestration script
@@ -38,10 +48,12 @@ This README lists the main folders and a few important subfolders or files to he
 
 ### Environment Setup
 
-Each contributor exported their own environment files.
-Below is **Rita’s configuration** (for data analysis and model training tasks).
+Each contributor exported their own environment files. Choose the configuration that matches your needs:
 
-Rita’s environment files:
+### Rita's Configuration
+For DenseNet121 model training and Streamlit interface:
+
+**Environment Files:**
 
 * `environment_Rita.yml` → Conda dependencies
 * `requirements_Rita.txt` → pip dependencies 
@@ -54,14 +66,37 @@ conda activate covid19-env
 pip install -r requirements_Rita.txt
 ```
 
-**Files runnable with this environment:**
+**Compatible Components:**
 
-* `notebooks/Pytorch_DenseNet121_Rita`
-* `src/main_covid19.py`
-* `src/visualization`
+* `notebooks/Pytorch_DenseNet121_Rita` - DenseNet121 training and analysis
+* `src/main_covid19.py` - Main pipeline script
+* `src/visualization` - Data quality checks
+* `streamlit` - Interactive web interface
 
 > These files were developed and tested using this environment.
 > Make sure to activate the `covid19-env` environment before running them.
+
+### Stephen's Configuration
+For ResNet50 model and classical analysis methods:
+
+**Environment Files:**
+* `conda_requirements_stephen.yml` → Conda dependencies
+* `pip_requirements_stephen.txt` → pip dependencies
+
+**Setup Commands:**
+```bash
+conda env create -f conda_requirements_stephen.yml -n covid19-resnet-env
+conda activate covid19-resnet-env
+pip install -r pip_requirements_stephen.txt
+```
+
+**Compatible Components:**
+* `main_cov19.py` - Pipeline orchestration
+* ResNet50 Suite (`notebook`)
+* Classical Analysis (`notebook`)
+* Analysis Outputs (`/reports`)
+
+> Make sure to activate the appropriate environment before running these components.
 
 ## Setup Guide
 
@@ -96,6 +131,16 @@ Notes:
 - The script uses relative paths under `data/` and `src/`. Run it from the project root directory.
 - Many pipeline steps are controlled by boolean flags in the script (see step 2) — set them before running.
 - `requirements_Rita.txt` contains Rita's pip list. The legacy `requirements.txt` file has been removed.
+
+4. Run the Streamlit Application
+
+To launch the interactive web interface:
+
+```bash
+streamlit run .\streamlit\Overview.py
+```
+
+This will start the Streamlit server and open the application in your default web browser. The application provides interactive access to model predictions and visualizations.
 
 ---
 
@@ -142,7 +187,7 @@ Core implementation of the data pipeline:
   - `manipulate_pics.py`: Image processing utilities
   - `online_data_download.py`: Dataset management
 
-### 3. Quality control (`/src/visualization`)
+#### 3. Quality control (`/src/visualization`)
 Tools and notebooks used for data quality checks and visual analysis:
 
 * `Analyze_NPY_Dataset.ipynb` - analysis of stored numpy datasets (.npy)
@@ -186,5 +231,27 @@ Analysis outputs, figures and model evaluation artifacts:
 * **Analysis Results of the Classical Models and ResNet50**
   - `/figures_UMAP_t-SNE_PCA_LDA/`: Dimensionality reduction visualizations
   - `/resnet50_*/`: Model performance reports and evaluations
+
+
+#### 6. Streamlit Application (`/streamlit`)
+Interactive web interface for model demonstration and results visualization:
+
+* **Core Components**
+  - `Overview.py`: Main application entry point and dashboard
+  - `data_io.py`: Data loading and processing utilities
+  - `ui_helpers.py`: Reusable UI components and layouts
+  - `utils.py`: General utility functions
+  - `pages/`: Additional application pages and features
+
+The Streamlit app provides:
+- Interactive model inference
+- Result visualization
+- Data exploration tools
+- Performance metrics display
+
+To run the application:
+```bash
+streamlit run streamlit/Overview.py
+```
 
 --------
