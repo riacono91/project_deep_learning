@@ -133,3 +133,5 @@ spacer()
 if st.checkbox("Total images across sources (before/after merging)", value=False):
     show_centered_image(img1_totals, px=900)
 
+
+

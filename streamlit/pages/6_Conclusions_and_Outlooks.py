@@ -1,15 +1,14 @@
 # streamlit/pages/6_Conclusions_and_Outlooks.py
 # ------------------------------------------------------------
 # Conclusions & Outlooks
-# - Compact page that matches the app’s look & feel
-# - Summarizes key takeaways and proposes a clinician-focused
-#   next-step study using hi-res X-rays + SHAP overlays
 # ------------------------------------------------------------
 
 from pathlib import Path
 import streamlit as st
 
-# ---------- Page config & CSS (align with other pages) ----------
+#-------------------
+# Page Configuration
+#-------------------
 IMG_MAX_HEIGHT = 520
 
 st.set_page_config(page_title="Conclusions & Outlooks", page_icon="🔭", layout="wide")
@@ -36,84 +35,54 @@ st.markdown(f"""
 def spacer(lines: int = 1):
     st.markdown("<div class='spacer'></div>" * lines, unsafe_allow_html=True)
 
-# ---------------- Header ----------------
+#--- image path
+REPO_ROOT = Path(__file__).resolve().parents[2]
+NEXT_STEP_IMG = REPO_ROOT / "reports" / "resnet50_16_224_N" / "streamlit" / "concept_for_next_step_SR_20251017.png"
+
+#--------
+# Header
+#-------
 st.header("Conclusions & Outlooks")
-#st.caption("Where we stand today — and how to turn model insights into clinical insight.")
 spacer()
 
-# ---------------- Key takeaways ----------------
+#--------------
+# Key takeaways
+#--------------
 st.subheader("Key takeaways")
 st.markdown(
     """
-- **Preprocessing is important**: mask-cropping + normalization + histogram alignment stabilized training and evaluation.  
-- **Classical models** showed limited separation → **deep  learning** is the right direction.   
-- **Explainability** (Grad-CAM / HiResCAM / SHAP) suggests focus on lung fields, but requires **clinical review**.
+- **Preprocessing is important**: outlier removal + mask-cropping + normalization + histogram alignment stabilized training and evaluation.  
+- **Classical models** showed limited to no separation → **deep  learning** is the right direction.   
+- **Explainability** (Grad-CAM / HiResCAM / SHAP) suggests focus on lung fields, but requires **clinical review** for safe interpretation.
 """
 )
 spacer()
 
-# ---------------- Current limitations ----------------
+#------------
+# Limitations
+#------------
 st.subheader("Limitations")
 st.markdown(
     """
 - Chest X-ray findings can be **subtle and overlapping** (COVID vs other pneumonias).  
-- Potential **shifts and misalignments** across devices/institutions despite histogram alignment.    
+- Potential **shifts and misalignments** across devices/institutions despite histogram alignment.
+- Current training used **224 x 224" inputs; **higher resolution" training with more computational power should capture finer clinical details.    
 """
 )
 spacer()
 
-# ---------------- Proposed clinician-focused study ----------------
+#-------------------------
+# Proposed clinician study
+#-------------------------
 st.subheader("Proposed clinician-focused study")
 st.markdown(
     """
-**Goal:** help medical experts _see_ the discriminative cues the model uses for **COVID**, **Non-COVID**, and **Normal**.
-
-**Protocol (compact and actionable):**
-1) **Collect hi-res X-rays** for all 3 classes (≈ **10 per class** is enough to start).  
-2) **Downscale** copies to the model’s input size (e.g., 256×256) while **keeping the hi-res originals**.  
-3) **Run inference** with the trained models on the **downscaled** versions (exact same preprocessing as training).  
-4) **Compute fine-grained SHAP** on those downscaled inputs (dense sampling / enough iterations for stable maps).  
-5) **Map SHAP “star-dot” saliency** back to the **hi-res** originals: upsample masks and **draw clear overlays** (e.g., circles/contours).  
-6) **Expert review**: compare the **highlighted hi-res zones****.  
+A clinician-oriented workflow to **visualize and compare** model-relevant regions across **COVID / Non-COVID / Normal** on **hi-res** X-rays.
 """
 )
+if NEXT_STEP_IMG.exists():
+    st.image(str(NEXT_STEP_IMG), caption="Concept for the next step: clinician-focused, hi-res SHAP mapping & review", use_container_width=True)
+else:
+    st.error(f"Missing concept image: {NEXT_STEP_IMG}")
+
 spacer()
-
-# ---------------- Practical roadmap ----------------
-#st.subheader("Practical roadmap")
-#st.markdown(
-#    """
-#- **Phase 1 — Data & tooling**  
-#  - Curate ~30 hi-res X-rays (10 per class).  
-#  - Build a small script/notebook to: (a) downscale, (b) run inference, (c) compute SHAP, (d) upsample overlays.  
-
-#- **Phase 2 — Clinical review**  
-#  - Present paired **hi-res + overlay** images to radiologists.  
-#  - Capture structured feedback (What’s plausible? What’s artifact? Any consistent zones?).  
-
-#- **Phase 3 — Iterate & validate**  
-# - Adjust preprocessing or training if clinicians find systematic mismatches.  
-#- Expand sample size; add external-site data to test robustness.  
-#"""
-#)
-#spacer()
-
-# ---------------- What to build next ----------------
-#st.subheader("What we’ll build next")
-#st.markdown(
-#    """
-#- **Demo page** to switch models, pick example images, and visualize predictions (already planned).  
-#- **Explainability viewer** (optional): toggle **Grad-CAM / HiResCAM / SHAP** overlays, opacity sliders, and export of **hi-res annotated** PNGs for review.  
-#"""
-#)
-#spacer()
-
-# ---------------- Ethics & scope ----------------
-#st.subheader("Ethics & scope")
-#st.markdown(
-#    """
-#- Research/education prototype — **not** a diagnostic device.  
-#- Ensure **patient privacy**; obtain approvals for any clinician study.  
-#- Treat model saliency as **supporting evidence** only; final judgment is clinical.  
-#"""
-#)
