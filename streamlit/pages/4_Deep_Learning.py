@@ -38,6 +38,17 @@ def show_img(path: Path, caption: str = "", width: int = IMG_WIDTH):
     else:
         st.error(f"Missing image: {path}")
 
+def show_centered_img(path: Path, caption: str = "", use_container: bool = True, width: int | None = None):
+    if not path.exists():
+        st.error(f"Missing image: {path}")
+        return
+    c1, c2, c3 = st.columns([1, 6, 1])
+    with c2:
+        if use_container:
+            st.image(str(path), caption=caption, use_container_width=True)
+        else:
+            st.image(str(path), caption=caption, width=width or IMG_WIDTH)
+
 def show_two_cols(left_path: Path, right_path: Path, left_cap: str = "", right_cap: str = ""):
     c1, c2 = st.columns(2, gap="large")
     with c1:
@@ -67,25 +78,28 @@ DN_RESULTS  = DN_DIR / "Results"
 DN_PLOTS    = DN_RESULTS / "plots"
 DN_ACC      = DN_PLOTS / "accuracy_curve.png"
 DN_LOSS     = DN_PLOTS / "loss_curve.png"
-DN_CM       = DN_PLOTS / "confusion_matrix.png"
-DN_CLFREP   = DN_PLOTS / "classification_Report_Densenet121.png"  # provided
+DN_CM       = DN_PLOTS / "confusion_matrix_v1.png"
+DN_CLFREP   = DN_PLOTS / "classification_Report_Densenet121.png"  
 DN_SAMPLES  = DN_PLOTS / "sample_predictions.png"
-DN_CURVES_2 = DN_PLOTS / "training_curves_side_by_side.png"  # optional alt
+DN_CURVES_2 = DN_PLOTS / "training_curves_side_by_side.png"  
+DN_SUMMARY_IMG = DN_RESULTS / "densenet121_summary_short_streamlit.png"
 
-# ResNet block (Stephen) — use the streamlined /streamlit folder you prepared
+# ResNet block (Stephen) — 
 RN_DIR        = REPO_ROOT / "reports" / "resnet50_16_224_N"
 RN_SLIM       = RN_DIR / "streamlit"
-RN_ARCH       = RN_SLIM / "resnet50_arch.png"  # if you add one later
+RN_ARCH_3D    = RN_SLIM / "resnet50_3D.png"
+RN_ARCH       = RN_SLIM / "resnet50_arch.png"  
 RN_STAGE_A    = RN_SLIM / "train1_metrics_after_5_epochs_original_resnet50_with_Train_data_with_COVID_Non-COVID_Normal.png"
 RN_STAGE_B    = RN_SLIM / "finetune_metrics_after_28_epochs_layer4_of_train1_resnet50_layer4_on_Train_data_batch32_BEST_57_epochs_with_Train_dataset_with_COVID_Non-COVID_Normal.png"
 RN_STAGE_C    = RN_SLIM / "train1_metrics_after_60_epochs_layer4_of_resnet50_with_Train_data_with_COVID_Non-COVID_Normal.png"  # optional long run
 RN_VAL_SAMPLES= RN_SLIM / "eval_control_images_of_loaded_Val_data_with_COVID_Non-COVID_Normal.png"
 RN_CM         = RN_SLIM / "eval_finetune_train1_resnet50_layer4_on_Train_data_batch32_BEST_57_epochs_layer4_on_Train_data_batch32_BEST_8_epochs_Val_confusion_matrix.png"
-RN_CLFREP     = RN_SLIM / "classification_report_resnet50.png"  # you said you'll add later; optional
+RN_CLFREP     = RN_SLIM / "classification_report_resnet50.png"  
 RN_GRADCAM    = RN_SLIM / "eval_GradCAM_layer4_of_finetune_train1_resnet50_layer4_on_Train_data_batch32_BEST_57_epochs_layer4_on_Train_data_batch32_BEST_8_epochs_Val_data.png"
 RN_HIRESCAM   = RN_SLIM / "eval_HiResCAM_layer2_of_finetune_train1_resnet50_layer4_on_Train_data_batch32_BEST_57_epochs_layer4_on_Train_data_batch32_BEST_8_epochs_with_Val_data.png"
 RN_SHAP       = RN_SLIM / "eval_SHAP_plot_BS3600_finetune_train1_resnet50_layer4_on_Train_data_batch32_BEST_57_epochs_layer4_on_Train_data_batch32_BEST_8_epochs_Val.png"
 RN_SUMMARY_TXT= RN_SLIM / "train1_resnet50_cov19_adapted_model_summary.txt"
+RN_SUMMARY_IMG= RN_SLIM / "streamlit_prediction.png"
 
 # ------------------------------ Header --------------------------------------
 st.header("Deep Learning")
@@ -99,107 +113,155 @@ spacer()
 # Optional: architectures (checkboxes)
 st.subheader("Model architectures")
 if st.checkbox("DenseNet-121 architecture", value=False):
-    show_img(DN_ARCH, caption="DenseNet-121 architecture")
-if st.checkbox("ResNet-50 architecture", value=False):
+    show_centered_img(DN_ARCH, caption="DenseNet-121 architecture")
+
+if st.checkbox("ResNet-50 3D architecture", value=False):
+    show_centered_img(RN_ARCH_3D, caption="ResNet-50 — 3D overview", use_container=True)
+if st.checkbox("ResNet-50 detailed architecture", value=False):
     if RN_ARCH.exists():
-        show_img(RN_ARCH, caption="ResNet-50 architecture")
+        show_centered_img(RN_ARCH, caption="ResNet-50 architecture", use_container=True)
     else:
         st.info("ResNet-50 architecture PNG not found — add it as "
                 f"`{RN_ARCH.relative_to(REPO_ROOT)}` if you want it shown.")
 spacer()
 
-# ---------------------------- Model selector --------------------------------
+#---------------
+# Model selector
+#---------------
 model = st.selectbox("Select a model", ["DenseNet-121", "ResNet-50"])
 
-# ============================== DenseNet-121 =================================
+#-------------
+# DenseNet-121
+#-------------
 if model == "DenseNet-121":
-    st.subheader("Inputs & setup")
+    st.subheader("Model setup")
     st.markdown(
-        "- **Backbone:** `torchxrayvision` DenseNet-121 (pretrained on large X-ray corpora) → head replaced with **3 outputs** "
-        "(COVID, Non-COVID, Normal).  \n"
-        "- **Preprocessing:** 1-channel tensors; values mapped to **[-1024, 1024]** (as in training script).  \n"
-        "- **Augmentation:** strong on-the-fly (flip/rotation/affine/jitter/crop).  \n"
-        "- **Splits:** Train/Val/Test from the preprocessed dataset."
+        "- **Architecture:** DenseNet-121 (TorchXRayVision pre-trained). \n"
+        "- **Modification:** replaced final layer → 3 outputs (COVID / Non-COVID / Normal).  \n"
+        "- **Fine-tuning:** all layers updated to adapt to our dataset .  \n"
+        "- **Key feature:** dense connections → feature reuse & better gradient flow."
     )
     spacer()
 
-    st.subheader("Training")
+    if st.checkbox("Model summary", value=True):
+        show_centered_img(DN_SUMMARY_IMG, caption="DenseNet-121 — compact model summary")
+
+    st.subheader("Training Configuration")
+    st.markdown(
+        "- **Loss:** weighted cross-entropy (to balance classes). \n"
+        "- **Optimizer:** Adam (lr = 1e-4). \n"
+        "- **Scheduler:** ReduceLROnPlateau (auto-reduces LR on plateau)  \n"
+        "- **Early stopping:** after 5 epochs without improvement. \n"
+        "- **Max epochs:** 25 → best model saved automatically. \n"
+    )
+    spacer()
+
+    st.subheader("Performace Overview")
+    st.markdown(
+        "- **Stable convergence:** smooth training & validation trends. \n"
+        "- **High accuracy:** ~98-99%, minimal gap. \n"
+        "- **No overfitting:** loss decreases consistently."
+    )
+    spacer()
+
     if DN_CURVES_2.exists():
-        show_img(DN_CURVES_2, caption="Training curves — accuracy & loss (side-by-side)")
+        show_centered_img(DN_CURVES_2, caption="Training curves — loss & accuracy")
     else:
         # Fall back to individual curves
         if st.checkbox("Show training curves (accuracy & loss)", value=True):
             show_two_cols(DN_ACC, DN_LOSS, "Train vs Val Accuracy", "Train vs Val Loss")
     spacer()
 
-    st.subheader("Results")
-    # CM + classification report side-by-side (checkbox)
+    st.subheader("Results Summary")
+    st.markdown(
+        "- **Precision / Recall / F1:** 0.99 – 1.00 for all classes. \n "
+        "- **Balanced performance** across COVID, Non-COVID, Normal. \n"
+        "- **Confusion matrix :** almost all correct predictions.  \n"
+        "- **Prediction examples:** visually consistent and accurate."
+    )
+    spacer()
+
+    # CM + classification report side-by-side
     if st.checkbox("Show confusion matrix + classification report", value=True):
-        show_two_cols(DN_CM, DN_CLFREP, "Confusion matrix (Test)", "Classification report (Test)")
+        show_two_cols(DN_CLFREP, DN_CM, "Classification report", "Confusion matrix")
         spacer()
     # Sample predictions image
     st.markdown("**Sample predictions**")
-    show_img(DN_SAMPLES, caption="Random Test samples with predicted labels")
+    show_centered_img(DN_SAMPLES, caption="Random Test samples with predicted labels")
     spacer()
 
-    # Closing notes (your text)
-    st.markdown(
-        "- The model achieved around **98–99%** accuracy on the **test** set.  \n"
-        "- Learning curves show smooth convergence without overfitting; the confusion matrix indicates excellent separation.  \n"
-        "- Most errors occurred between **COVID** and **Normal** cases, which can share similar radiographic patterns."
-    )
-
-# ============================== ResNet-50 ====================================
+#----------
+# ResNet-50
+#----------
 if model == "ResNet-50":
-    st.subheader("Inputs & setup")
+    st.subheader("Model setup")
     st.markdown(
-        "- **Backbone:** ResNet-50 pretrained on **ImageNet** (never trained on X-rays); final FC replaced with **3 outputs**.  \n"
-        "- **Preprocessing:** grayscale repeated to **3 channels**, resized to **224×224**, normalized with **ImageNet mean/std**.  \n"
-        "- **Augmentation:** strong on-the-fly (flip/affine/brightness/contrast).  \n"
-        "- **Training share:** ~**80%** of the ~55k images used for training."
+        "- **Architecture:** ResNet-50 (**ImageNet** pre-trained).  \n"
+        "- **Modification:** final classifier replaced → **3 outputs** (COVID / Non-COVID / Normal).  \n"
+        "- **Fine-tuning:** warm-up head, then unfreeze **`layer4`** + FC to adapt to our dataset.  \n"
+        "- **Key feature:** residual connections → stable deep optimization."
     )
     spacer()
 
-    st.subheader("Training")
-    # Two key stages next to each other, to mirror your request
-    st.markdown("**Stage A → Stage B**")
-    show_two_cols(
-        RN_STAGE_A,
-        RN_STAGE_B,
-        "Stage A — warm-up (frozen backbone, train new head)",
-        "Stage B — fine-tune `layer4` + FC (best setting)"
+#    if st.checkbox("Show compact model summary image (ResNet)", value=True):
+#        show_img(RN_SUMMARY_IMG, caption="ResNet-50 — compact model summary")
+
+    st.subheader("Training Configuration")
+    st.markdown(
+        "- **Stage A training:** train with frozen `layer4`.  \n"
+        "- **Stage B:** unfreeze `layer4`.  \n"
+        "- **Stage C:** longer run for stabilization.  \n"
+        "- **Outcome:** validation accuracy stabilizes with Stage B/C; loss decreases after unfreezing."
     )
-    # Optional long-run training curve as a third view
-    if RN_STAGE_C.exists():
-        if st.checkbox("Show extended training curve (Stage C / long run)"):
-            show_img(RN_STAGE_C, caption="Extended training run (layer4 fine-tune)")
     spacer()
 
-    st.subheader("Results")
-    # “What we feed” sanity check (Val samples), then final CM at end
-    st.markdown("**Sanity check (Validation samples)**")
-    show_img(RN_VAL_SAMPLES, caption="Random Validation samples used for evaluation")
+    st.subheader("Performance Overview")
+    st.markdown(
+        "- **Validation accuracy:** consistent after **Stage B**.  \n"
+        "- **Validation loss:** steadily decreases with **Stage C**.  \n"
+        "- **High accuracy:** over 99%."
+        "- **No overfitting:** curves remain close after fine-tuning."
+    )
     spacer()
 
-    # CM + classification report side-by-side (checkbox)
+    show_centered_img(RN_STAGE_C, caption="Training curves — extended fine-tuning (Stage C)")
+
+    if st.checkbox("Show additional training curves (Stage A / Stage B)"):
+        show_centered_img(RN_STAGE_B, caption="Stage B — fine-tune `layer4` + FC (best setting)", use_container=True)       
+
+    if st.checkbox("Show Stage A (warm-up head only)", value=False):
+        show_centered_img(RN_STAGE_A, caption="Stage A — warm-up (train new head with backbone frozen)", use_container=True)
+
+    spacer()
+
+    st.subheader("Results Summary")
+    st.markdown(
+        "- **Precision / Recall / F1:** balanced across classes.  \n"
+        "- **Confusion matrix:** shows robust validation performance.  \n"
+        "- **Prediction examples:** consistent with the validation split."
+    )
+    spacer()
+
     if st.checkbox("Show confusion matrix + classification report", value=True):
         show_two_cols(
-            RN_CM,
             RN_CLFREP,
-            "Confusion matrix (Validation)",
-            "Classification report (Validation)"
+            RN_CM,
+            "Classification report (Validation)",
+            "Confusion matrix (Validation)"
         )
-    else:
-        show_img(RN_CM, caption="Confusion matrix (Validation)")
+        spacer()
+
+    st.markdown("**Sample predictions**")
+    show_centered_img(RN_VAL_SAMPLES, caption="Random Validation samples used for evaluation")
     spacer()
 
     st.subheader("Explainability")
     # Show SHAP by default; Grad-CAM & HiResCAM behind checkboxes
-    show_img(RN_SHAP, caption="SHAP summary — Validation")
-    if st.checkbox("Show Grad-CAM"):
-        show_img(RN_GRADCAM, caption="Grad-CAM (layer4) — Validation")
-    if st.checkbox("Show HiResCAM"):
-        show_img(RN_HIRESCAM, caption="HiResCAM (layer2) — Validation")
+    show_centered_img(RN_SHAP, caption="SHAP summary — Validation")
+    if st.checkbox("Grad-CAM summary"):
+        show_centered_img(RN_GRADCAM, caption="Grad-CAM (layer4) — Validation")
+    if st.checkbox("HiResCAM summary"):
+        show_centered_img(RN_HIRESCAM, caption="HiResCAM (layer2) — Validation")
     spacer()
 
     # Optional model summary text at the very end
@@ -209,11 +271,3 @@ if model == "ResNet-50":
         else:
             st.info("Model summary text not found.")
 
-# ------------------------------ Takeaways -----------------------------------
-spacer()
-st.subheader("Takeaways")
-st.markdown(
-    "- **Both** architectures adapt well with transfer learning on the prepared X-rays.  \n"
-    "- Fine-tuning only **the last block** (`layer4`) often suffices for ResNet-50.  \n"
-    "- Explainability highlights lung regions; clinical review is still essential."
-)
