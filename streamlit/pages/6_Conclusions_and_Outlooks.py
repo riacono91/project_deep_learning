@@ -37,7 +37,7 @@ def spacer(lines: int = 1):
 
 #--- image path
 REPO_ROOT = Path(__file__).resolve().parents[2]
-NEXT_STEP_IMG = REPO_ROOT / "reports" / "resnet50_16_224_N" / "streamlit" / "concept_for_next_step_SR_20251017.png"
+NEXT_STEP_IMG = REPO_ROOT / "reports" / "resnet50_21_all" / "streamlit" / "concept_for_next_step_SR_20251017.png"
 
 #--------
 # Header
