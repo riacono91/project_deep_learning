@@ -1,0 +1,12 @@
+DenseNet121 – Custom (input: 1×224×224, output: 3 classes)
+---------------------------------------------------------
+1️⃣ Conv2d(1→64, kernel=7, stride=2) + BatchNorm + ReLU
+2️⃣ MaxPool(3×3)
+3️⃣ DenseBlock(6 layers) → Transition(AvgPool)
+4️⃣ DenseBlock(12 layers) → Transition(AvgPool)
+5️⃣ DenseBlock(24 layers) → Transition(AvgPool)
+6️⃣ DenseBlock(16 layers)
+7️⃣ AdaptiveAvgPool(1×1)
+8️⃣ Linear(1024 → 3)
+---------------------------------------------------------
+Total parameters: ~6.95M

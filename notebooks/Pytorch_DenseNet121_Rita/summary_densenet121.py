@@ -5,8 +5,8 @@ from torchsummary import summary
 from pathlib import Path
 from contextlib import redirect_stdout
 
-# === Percorsi ===
-BASE_DIR = Path(__file__).resolve().parent  # cartella dello script
+# === Paths ===
+BASE_DIR =
 MODEL_PATH = BASE_DIR / "Results" / "densenet121_v2.pt"
 SUMMARY_PATH = BASE_DIR / "Results" / "densenet121_summary.txt"
 
