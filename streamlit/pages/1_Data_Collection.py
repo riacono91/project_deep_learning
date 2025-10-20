@@ -75,7 +75,7 @@ st.markdown(
     "coherent dataset before any preprocessing."
 )
 
-if st.checkbox("Data structure flowchart", value=False):
+if st.checkbox("Data structure flowchart", value=True):
     show_centered_image(flowchart_path, px=900)
 spacer()
 
@@ -121,12 +121,12 @@ st.markdown(
      **single working raw dataset** ready for preprocessing.
     """
 )
-if st.checkbox("Merged working dataset used for preprocessing", value=False):
+if st.checkbox("Merged working dataset used for preprocessing", value=True):
     show_centered_image(img3_merged_preproc, px=900)
 spacer()
 
 #image 4 here (totals)
-if st.checkbox("Final unified structure / class balance", value=False):
+if st.checkbox("Final unified structure / class balance", value=True):
     show_centered_image(img4_final_compare, px=900)
 spacer()
 
