@@ -199,11 +199,12 @@ if model == "DenseNet-121":
 if model == "ResNet-50":
     st.subheader("Model setup")
     st.markdown(
-        "- **Architecture:** ResNet-50 (**ImageNet** pre-trained; ~25 mil. parameters).  \n"
-        "- **Modification:** final classifier replaced → **3 outputs** (COVID / Non-COVID / Normal).  \n"
-        "- **Fine-tuning:** warm-up head, then unfreeze **`layer4`** + FC to adapt to our dataset.  \n"
-        "- **Inputs:** grayscale, resized to **224x224**; strong on-the-fly-augmentation."
-    )
+        "- **Architecture:** ResNet-50 (ImageNet ILSVRC-2012 pre-trained; ~25 mil. Parameters), never trained on xrays!  \n"
+        "- **Modification:** final FC layer replaced 1000 > 3 classes (COVID/Non-COVID/Normal)  \n"
+        "- **Base-training:** FC + layer4 unfrozen (~13 mil. Params), LR= 1e-5  \n"
+        "- **Fine-tuning:** ALL unfrozen (~23 mil. Params), LR= 1e-6  \n"
+        "- **Inputs:** 256x256 grayscale, resized to 224x224; strong on the fly augmentation."
+    )   
     spacer()
 
     st.markdown("**Loaded images**")
