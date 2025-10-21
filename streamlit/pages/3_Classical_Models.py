@@ -95,20 +95,6 @@ st.subheader("2D visualization — UMAP and t-SNE")
 #    "- We observe **limited separation** and **overlap** between classes."
 #)
 
-# UMAP first (best scatter; 3C default)
-st.markdown("**UMAP — best scatter (3 classes)**")
-#st.caption("Best scatter chosen via a small RandomForest-guided hyperparameter search.")
-show_img(
-    FIG_DIR / "Val-dataset_with_COVID_Non-COVID_Normal_UMAP_best_scatterplot_on_859_dimensions.png",
-    caption="UMAP best scatter — 3 classes (RandomForest-guided hyperparam selection)"
-)
-
-if st.checkbox("2-class UMAP (best scatter)"):
-    show_img(
-        FIG_DIR / "Val-dataset_with_COVID_Normal_UMAP_best_scatterplot_on_815_dimensions.png",
-        caption="UMAP best scatter — 2 classes"
-    )
-
 # Full UMAP manual searches behind checkboxes (WITH captions)
 if st.checkbox("FULL UMAP manual search — 3 classes"):
     show_img(
@@ -121,6 +107,22 @@ if st.checkbox("FULL UMAP manual search — 2 classes"):
         FIG_DIR / "Val-dataset_with_COVID_Normal_UMAP_manual_search_815_dimensions.png",
         caption="UMAP manual search grid — 2 classes",
         width=1000
+    )
+
+spacer()
+
+# UMAP first (best scatter; 3C default)
+st.markdown("**UMAP — best scatter (3 classes)**")
+#st.caption("Best scatter chosen via a small RandomForest-guided hyperparameter search.")
+show_img(
+    FIG_DIR / "Val-dataset_with_COVID_Non-COVID_Normal_UMAP_best_scatterplot_on_859_dimensions.png",
+    caption="UMAP best scatter — 3 classes (RandomForest-guided hyperparam selection)"
+)
+
+if st.checkbox("2-class UMAP (best scatter)"):
+    show_img(
+        FIG_DIR / "Val-dataset_with_COVID_Normal_UMAP_best_scatterplot_on_815_dimensions.png",
+        caption="UMAP best scatter — 2 classes"
     )
 
 spacer()
