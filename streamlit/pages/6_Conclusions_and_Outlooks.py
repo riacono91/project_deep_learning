@@ -74,7 +74,7 @@ spacer()
 #-------------------------
 # Proposed clinician study
 #-------------------------
-st.subheader("Proposed clinician-focused study")
+st.subheader("Future perspectives")
 st.markdown(
     """
 A clinician-oriented workflow to **visualize and compare** model-relevant regions across **COVID / Non-COVID / Normal** on **hi-res** X-rays.
