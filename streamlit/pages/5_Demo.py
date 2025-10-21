@@ -229,7 +229,7 @@ st.subheader("Preview & inference")
 c_img, c_ctrl = st.columns([1.15, 1], gap="large")
 
 with c_img:
-    show_gray(chosen_arr, caption="Selected image")
+    show_gray(chosen_arr, caption="Selected image 7histogram (256x256)")
 
 with c_ctrl:
     # Optional: show what the model actually sees (resized 224×224)

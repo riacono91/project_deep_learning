@@ -66,7 +66,7 @@ st.markdown(
     """
 - Chest X-ray findings can be **subtle and overlapping** (COVID vs other pneumonias).  
 - Potential **shifts and misalignments** across devices/institutions despite histogram alignment.
-- Current training used **224 x 224" inputs; **higher resolution" training with more computational power should capture finer clinical details.    
+- Current training used **224 x 224** inputs; **higher resolution** training with more computational power should capture finer clinical details.    
 """
 )
 spacer()

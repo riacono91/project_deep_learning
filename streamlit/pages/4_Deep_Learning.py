@@ -216,7 +216,7 @@ if model == "ResNet-50":
 
     st.subheader("Training Configuration")
     st.markdown(
-        "- **Base training:** lr **1e-5**, batch **32**, up to **80 epochs**, early stopping (patience 20). **Best ≈ epoch 46**; validation accuracy typically **~98.9–99.4%**.  \n"
+        "- **Base training:** lr **1e-5**, batch **32**, up to **80 epochs**, early stopping (patience 20). **Best ≈ epoch 46**; validation accuracy typically **~98.9–99.6%**.  \n"
         "- **Fine-tuning:** **whole network trainable**, lr **1e-6**, up to **80 epochs**, early stopping (patience 20). **Best ≈ epoch 23**; validation accuracy up to **~99.85%**."
 
     )
