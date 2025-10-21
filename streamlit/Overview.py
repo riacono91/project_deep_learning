@@ -41,9 +41,9 @@ with left:
     section("Objective")
     st.markdown(
         """
-        - Build a **clean imaging pipeline** for chest X-rays  
-        - Explore **baseline ML models** for COVID-19 findings  
-        - Add **explainability** to support review  
+        - Building a **clean image analysis pipeline** for chest X-rays. 
+        - Exploring **baseline ML models** for COVID-19 findings.
+        - Adding **explainability** to support review.
         """
     )
 
@@ -62,9 +62,8 @@ with left:
     section("Potential applications")
     st.markdown(
         """
-        - **Triage assistance:** flag suspicious cases.
-        - **Retrospective analysis:** support **case mix** / drift checks over time.
-        - **Workflow prototyping:** evaluate how preprocessing and model choices affect outputs.
+        - Supporting diagnostic tests to flag suspicious cases.
+        - Workflow prototyping: evaluate how preprocessing and model choices affect outputs.
         """
     )
     # A small note as a good practice for medical content
