@@ -42,7 +42,7 @@ with left:
     st.markdown(
         """
         - Building a **clean image analysis pipeline** for chest X-rays. 
-        - Exploring **baseline ML models** for COVID-19 findings.
+        - Exploring **ML models** for COVID-19 findings.
         - Adding **explainability** to support review.
         """
     )
