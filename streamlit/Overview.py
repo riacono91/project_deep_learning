@@ -89,9 +89,9 @@ st.markdown('<div class="card">', unsafe_allow_html=True)
 section("Contributors")
 st.markdown(
     """
-    - Stephen Rudzewski  
+    - Dr. Stephen Rudzewski  
     - Rita Iacono  
-    - Nizar Shayya
+    - Dr. Nizar Shayya
     """
 )
 st.markdown('</div>', unsafe_allow_html=True)
