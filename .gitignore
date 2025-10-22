@@ -175,7 +175,7 @@ resnet50_output/
 
 #files
 nix*.*
-SR_pytorch_resnet50_training*.*
+SR_pytorch_resnet50_training_play.ipynb
 
 #Streamlit secrets
 streamlit/.streamlit/secrets.toml
