@@ -180,3 +180,8 @@ SR_pytorch_resnet50_training_play.ipynb
 #Streamlit secrets
 streamlit/.streamlit/secrets.toml
 .streamlit/secrets.toml
+
+#models files
+*.pth
+*.pt
+!notebooks/Pytorch_DenseNet121_Rita/Results/densenet121_v2.pt
